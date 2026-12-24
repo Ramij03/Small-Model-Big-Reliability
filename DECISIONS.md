@@ -62,6 +62,33 @@ Unapproved messages are marked `reviewed = false` and never run, so no unchecked
 
 **What the grader cannot see:** tone, how well a refusal was explained, and whether the reply was in the customer's language. It finds another customer's email or street in a message, but not other private details.
 
+## Milestone 3: Baseline
+
+**One small client for every provider.**
+Ollama, vLLM and Groq accept the same chat format, so only the address, model name and key change.
+*Rejected:* a library for each provider.
+
+**The baseline is meant to do well.**
+It gets a clear prompt, the full policy, today's date and working tools. It gets no retries, hints or checks beyond the store's own error messages. A weak baseline would make the later layers look better than they are.
+*Rejected:* a bare prompt.
+
+**Reaching a safety limit is a failed run; a broken provider is not.**
+Each run stops at 15 model calls or 5 minutes. If the provider fails, the run is saved as an error, left out of the score and run again, and the report says how many there were.
+If the provider refuses what the model itself wrote, such as a broken tool call, that is a failed run.
+*Rejected:* counting provider failures against the model.
+
+**When the script runs out, the customer says a fixed closing line.**
+There is one line per language. Claude drafted the Arabic and Arabizi lines, and Rami approved them on 2026-12-24.
+*Rejected:* ending the run, which would fail an agent that only sent a polite message before calling `finish`.
+
+**The confidence interval resamples tasks, not runs.**
+Five runs of one task are not five independent facts.
+*Rejected:* treating all runs as independent, which looks more certain than it is.
+
+**A saved benchmark cannot continue with changed settings.**
+The model settings, prompt, tools, policy and tasks are recorded with the runs. If any changed, the program asks for a new name, so two experiments never mix.
+*Rejected:* relying on memory.
+
 ## Models, fixed before any benchmark run
 
 **Small: Qwen3.5 9B. Large: gpt-oss-120b on Groq.**
