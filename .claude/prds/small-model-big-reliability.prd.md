@@ -1,0 +1,110 @@
+# Small Model, Big Reliability
+
+Full project rules: [SPEC.md](../../SPEC.md). This PRD says what must be true for success. Where the two differ, "Agreed changes to the spec" below wins.
+
+## Problem
+Rami needs portfolio proof of building AI agents, beyond the RAG applications already built, on a budget of $0. Small open models are free to run, but are expected to be unreliable as agents. Without a way around this, the portfolio shows no agent work, no agent evaluation and no evidence of engineering under a tight budget.
+
+## Evidence
+- The builder has RAG projects and no agent project, and the budget for this one is $0.
+- Small models being unreliable as agents: Assumption — needs validation via the baseline run (milestone 3).
+- Hiring managers valuing this kind of project: Assumption — needs validation via feedback from 3 to 5 AI engineers or hiring managers once the baseline result exists.
+
+## Users
+- **Primary**: Hiring managers and interviewers for AI Engineer and Forward Deployed Engineer roles, deciding in a few minutes whether Rami can build, measure and explain an agent.
+- **Secondary**: Rami, who must be able to explain every design decision.
+- **Not for**: Real stores or real customers. The support store is invented, and this is not a product.
+
+## Hypothesis
+We believe **improving only the system around a small open model** will **make it a reliable support agent at no cost** for **a portfolio aimed at AI engineering roles**.
+We'll know we're right when **the small model with the full system has a success rate no more than 10 percentage points below a much larger model without it, on the same tasks**.
+
+A "no" or "can't tell" is a valid result and gets published the same way.
+
+## Success Metrics
+
+| Metric | Target | How measured |
+|---|---|---|
+| Gap to the large model (primary) | At most 10 points; report yes, no or can't tell | Success rates on the same tasks, with a confidence interval on the gap |
+| Improvement over the baseline | TBD — reported, not targeted | Full system compared with layer 0 |
+| Tasks passed 5 out of 5 times | TBD — needs validation via baseline run | 5 fresh runs per task |
+| False "done" claims | TBD — needs validation via baseline run | Claims in `finish` compared with the action log |
+| Policy violations and forbidden writes | TBD — needs validation via baseline run | Action log compared with the task definition |
+| Wrong escalations | TBD — needs validation via baseline run | Escalations compared with the task definition |
+| Results by language and task type | Reported, no target | Same runs, split by group |
+| Money spent | $0 | No paid service or card required |
+| Reproducible | One command runs a small version | Tried from a fresh clone |
+
+The 10-point margin is fixed before any run and is not changed after seeing results.
+
+**Yes** means the whole confidence interval of the gap is within 10 points. **No** means the whole interval is beyond 10 points. Anything else is **can't tell**.
+
+## Scope
+**MVP** — Milestones 1 to 3: a working store, 20 graded tasks, and a measured baseline for the small model. This shows whether there is a problem worth fixing.
+
+**Full project** — Adds the seven reliability layers one at a time, the full benchmark, a public replay demo and the write-up.
+
+**Out of scope**
+- Fine-tuning, LoRA or any change to model weights — a separate later project.
+- RAG — already shown in other projects.
+- Paid services, paid fallbacks or anything needing a card — the budget is $0.
+- Agent frameworks — every step must be visible and explainable.
+- An LLM playing the customer — scripted replies are cheaper and make failures clearer.
+- An LLM as grader — grading is done by code.
+- Real customer data, or anything from a past employer.
+- Live runs in the demo — optional, and only with a strict daily limit.
+
+## Agreed changes to the spec
+Items 1 to 4 were proposed by Claude on 2026-12-24. Rami raised no objection; confirm on reading this PRD. Items 5 to 7 were approved by Rami on 2026-12-24.
+
+1. "Match" means at most 10 points below the large model, and "can't tell" is an allowed answer.
+2. The large-model result goes in its own table, with differences in setup stated. It does not share a table with the pinned small-model runs.
+3. Layers and the ablation run on `dev` tasks only. `holdout` is used once, at the end, for layer 0, the full system and the large model.
+4. This project replaces Disagreement Mapper in this folder. The old files are archived beside it.
+5. The small model is **Qwen3.5 9B**, replacing Qwen3 8B. It is newer, Apache 2.0, and has the strongest published tool-use scores found at its size. Those scores come from its maker.
+6. The large model is **gpt-oss-120b** on Groq. It is open and about 13 times larger by name. It is from 2025, so the write-up says "this large model", never "the best large model".
+7. The store's customers, products and orders come from the tau2-bench retail data (MIT, synthetic). The policy, tools and tasks are our own.
+
+Both models are fixed before any benchmark run and are not swapped after seeing results. Another model may be added as an extra comparison, and must be reported as one.
+
+## Delivery Milestones
+<!-- Business outcomes, not engineering tasks. /plan turns each into a plan. -->
+<!-- Status: pending | in-progress | complete -->
+<!-- Stop after each milestone, show Rami the result, wait for approval. -->
+
+| # | Milestone | Outcome | Status | Plan |
+|---|---|---|---|---|
+| 1 | Store | The invented store, its policy and its actions work and can be tried without any model | complete | [plan](../plans/small-model-big-reliability-m1.plan.md) |
+| 2 | Tasks and grader | 20 tasks, about 8 in Arabic or Arabizi reviewed by Rami, with a grader proven on known passes and failures | pending | — |
+| 3 | Baseline | A measured "before" number for the small model, with its most common failures | pending | — |
+| 4 | Reliability layers | Each of the seven layers has a stated target failure and a measured effect | pending | — |
+| 5 | Full benchmark | 50 tasks, ablation, large-model comparison and one holdout run answer the main question | pending | — |
+| 6 | Demo | Anyone can watch recorded runs of layer 0 beside the full system on a public page, at no cost | pending | — |
+| 7 | Write-up | A stranger can read the question, results, failures and limits, and reproduce a small run | pending | — |
+
+After milestone 3: above 90% success, make the tasks harder. Below 10%, look for bugs before adding layers.
+
+## Open Questions
+- [ ] Do Groq's free limits cover the large-model runs? Its limits page listed 100 requests and 200,000 tokens a day for gpt-oss-120b on 2026-12-24, and is unclear about which plan that is. At a guessed 6 requests per task, 50 tasks run 5 times need about 1,500 requests, or 15 days. Holdout alone (about 15 tasks) needs about 5 days. Check the account, then decide the number of runs before milestone 5.
+- [ ] Do Kaggle's free GPU limits cover the small-model runs? Not checked. Answer before milestone 3.
+- [ ] Does gpt-oss-120b handle Arabic and Arabizi well enough to be a fair comparison? Not tested.
+- [ ] Does the small model run fast enough on the 16 GB laptop for daily work?
+- [ ] Is a 4-bit model still fair to call the "9B model" in the headline? State it either way.
+- [ ] Are 50 tasks enough? Estimate the margin of error from the baseline before growing the task set.
+
+## Risks
+
+| Risk | Likelihood | Impact | Mitigation |
+|---|---|---|---|
+| Too few tasks to separate real gains from noise | High | High | Report intervals; allow "can't tell"; never claim small wins |
+| Free limits change or are too low | High | High | Check official docs first; save every response; resumable runs; a hard request cap |
+| Tuning leaks into the final test | Medium | High | Layers tuned on `dev` only; `holdout` run once |
+| A grader bug produces false results | Medium | High | Test the grader on known passes and failures before trusting it |
+| Arabic or Arabizi tasks are unnatural | Medium | High | Rami writes or reviews every one; none count until reviewed |
+| The baseline is too good or too bad to be interesting; Qwen reports 79.1 on tau2-bench for the small model | High | Medium | The 90% and 10% rules after milestone 3 |
+| Large-model comparison is unfair because of different setups | High | Medium | Separate table; list every difference |
+| The project is too long to finish | Medium | High | Milestones 1 to 3 stand alone as a first result |
+| Rami cannot explain part of the code | Medium | High | Simple code; every decision recorded with the rejected alternative |
+
+---
+*Status: DRAFT — requirements only. Implementation planning pending via /plan.*
