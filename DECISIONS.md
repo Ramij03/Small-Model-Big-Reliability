@@ -34,6 +34,34 @@ A bad call from the agent gets a normal error it can react to. A broken database
 Each run gets a fresh in-memory database in milliseconds, with nothing to install or clean up.
 *Rejected:* PostgreSQL and an ORM.
 
+## Milestone 2: Tasks and grader
+
+**A run passes only if everything is right.**
+The changes match exactly, identity was checked first, the needed lookups happened, `finish` was called, its claims are true, required facts were said, and no other customer's details were shared.
+*Rejected:* partial credit, which hides failures and makes the main number harder to explain.
+
+**Every change that is not expected is forbidden, even if it was later put back.**
+Tasks need no list of forbidden actions, so we cannot forget one. This includes a handover to a human that was not needed.
+*Rejected:* listing forbidden actions for each task.
+
+**Policy violations are found by separate code that knows nothing about the tasks.**
+It applies `store/policy.md` to the log. It also checks our own answers: a test fails if an expected result breaks the policy.
+*Rejected:* calling every unexpected change a policy violation. A refund on the wrong order can be allowed by the policy and still be wrong.
+
+**The customer follows a script.**
+Each task has an opening message and, where needed, one reply with all the missing details. It costs nothing and is the same every time, but the customer cannot react to an unusual question.
+*Rejected:* a second model that plays the customer.
+
+**A claim with an unknown action name is not a false "done".**
+Claiming `refund` instead of `refund_order` fails the run but is counted separately, so naming mistakes do not inflate the false "done" rate.
+*Rejected:* counting both as false claims.
+
+**Claude drafted the 8 Arabic and Arabizi messages; Rami, who speaks the dialect, approved them.**
+Unapproved messages are marked `reviewed = false` and never run, so no unchecked dialect reaches a result.
+*Rejected:* using generated dialect without a speaker's review.
+
+**What the grader cannot see:** tone, how well a refusal was explained, and whether the reply was in the customer's language. It finds another customer's email or street in a message, but not other private details.
+
 ## Models, fixed before any benchmark run
 
 **Small: Qwen3.5 9B. Large: gpt-oss-120b on Groq.**

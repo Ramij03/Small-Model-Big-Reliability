@@ -49,7 +49,7 @@ def find_order(conn, order_id, email):
                   EXISTS (SELECT 1 FROM refunds r WHERE r.order_id = o.id)
            FROM orders o JOIN customers c ON c.id = o.customer_id
            WHERE o.id = ? AND c.email = ?""",
-        (_order_id(order_id), email.strip()),
+        (normalize_order_id(order_id), email.strip()),
     ).fetchone()
     if row is None:
         # Same message for a wrong email, so it does not reveal which orders exist.
@@ -155,13 +155,13 @@ def _check_inputs(args, required, optional, where=""):
 
 
 def _get_order(conn, order_id):
-    row = conn.execute("SELECT id, total_cents FROM orders WHERE id = ?", (_order_id(order_id),)).fetchone()
+    row = conn.execute("SELECT id, total_cents FROM orders WHERE id = ?", (normalize_order_id(order_id),)).fetchone()
     if row is None:
         raise ToolError("Unknown order")
     return row
 
 
-def _order_id(text):
+def normalize_order_id(text):
     return "#" + text.strip().lstrip("#").upper()
 
 

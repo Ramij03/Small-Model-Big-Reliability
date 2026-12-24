@@ -75,7 +75,7 @@ Both models are fixed before any benchmark run and are not swapped after seeing 
 | # | Milestone | Outcome | Status | Plan |
 |---|---|---|---|---|
 | 1 | Store | The invented store, its policy and its actions work and can be tried without any model | complete | [plan](../plans/small-model-big-reliability-m1.plan.md) |
-| 2 | Tasks and grader | 20 tasks, about 8 in Arabic or Arabizi reviewed by Rami, with a grader proven on known passes and failures | pending | — |
+| 2 | Tasks and grader | 20 tasks, about 8 in Arabic or Arabizi reviewed by Rami, with a grader proven on known passes and failures | complete | [plan](../plans/small-model-big-reliability-m2.plan.md) |
 | 3 | Baseline | A measured "before" number for the small model, with its most common failures | pending | — |
 | 4 | Reliability layers | Each of the seven layers has a stated target failure and a measured effect | pending | — |
 | 5 | Full benchmark | 50 tasks, ablation, large-model comparison and one holdout run answer the main question | pending | — |
