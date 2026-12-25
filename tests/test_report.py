@@ -6,7 +6,7 @@ from bench import benchmark, report, tasks
 from bench.client import ModelError
 from test_agent import FIND, FINISH, MISSING, REFUND, Recorded, reply
 
-CONFIG = {"model": "m", "settings": {"temperature": 0}, "tasks": ["a", "b", "c"], "trials": 3}
+CONFIG = {"model": "m", "settings": {"temperature": 0}, "tasks": ["a", "b", "c"], "trials": 3, "layers": []}
 GOOD = reply(FIND, REFUND, FINISH)
 TASK_B = next(t for t in tasks.load("dev") if t.id == "refuse-day-31")
 
@@ -85,6 +85,21 @@ def test_an_address_that_could_hold_a_key_is_refused(tmp_path, monkeypatch):
     assert not (tmp_path / "x").exists()
 
 
+def test_layers_are_chosen_on_the_command_line(tmp_path, monkeypatch):
+    from bench import __main__ as command
+
+    monkeypatch.setenv("MODEL_BASE_URL", "http://127.0.0.1:9/v1")
+    monkeypatch.setenv("MODEL_NAME", "m")
+    start = ["bench", "--out", str(tmp_path), "run", "x", "--trials", "1", "--task", MISSING.id, "--layers"]
+    monkeypatch.setattr("sys.argv", [*start, "3,1"])
+    command.main()
+    assert json.loads((tmp_path / "x/config.json").read_text())["layers"] == [1, 3]
+    assert benchmark.load(tmp_path / "x")[0]["layers"] == [1, 3]
+    monkeypatch.setattr("sys.argv", [*start, "2"])
+    with pytest.raises(SystemExit):
+        command.main()
+
+
 def test_holdout_needs_an_explicit_flag():
     with pytest.raises(SystemExit, match="holdout"):
         benchmark.choose_tasks("holdout", None, final=False)
@@ -125,7 +140,7 @@ RUNS = [
 
 def test_the_grader_and_model_file_are_part_of_the_fingerprint():
     names = {path.name for path in benchmark.FIXED_FILES}
-    assert {"agent.py", "client.py", "grader.py", "policy.py", "tasks.py", "tools.py", "policy.md", "Modelfile"} <= names
+    assert {"agent.py", "client.py", "grader.py", "layers.py", "policy.py", "tasks.py", "tools.py", "policy.md", "Modelfile"} <= names
 
 
 def test_numbers_match_a_hand_worked_example():
@@ -161,6 +176,23 @@ def test_the_report_can_be_written(tmp_path):
     text = report.render(CONFIG, RUNS)
     assert "50%" in text and "0 of 3" in text and "INCOMPLETE: 6 of 9" in text and "false_claim" in text
     assert "1 run could not be completed" in text
+
+
+def test_two_versions_are_compared_task_by_task():
+    before = [fake("a", i, False, "wrong_escalation") for i in range(2)] + [fake("b", i, True) for i in range(2)]
+    after = [fake("a", i, True) for i in range(2)] + [fake("b", i, i == 0, *["policy"] * i) for i in range(2)]
+    after[0]["blocked"] = [{"layer": 3, "tool": "refund_order", "inputs": {}, "error": "no"}]
+    two = {**CONFIG, "tasks": ["a", "b"], "trials": 2}
+    text = report.compare(two, before, {**two, "layers": [1]}, after)
+    assert "| a | 0/2 | 2/2 |" in text and "| b | 2/2 | 1/2 |" in text
+    assert "| wrong_escalation | 2 | 0 |" in text and "| policy | 0 | 1 |" in text
+    assert "+25 points" in text and "-50 to +100" in text  # task differences are +1 and -0.5
+    assert "| 3 | 1 |" in text
+    assert "INCOMPLETE" not in text
+    broken = [*after[:3], {**after[3], "status": "error", "passed": None}]
+    assert "INCOMPLETE: 3 of 4" in report.compare(two, before, two, broken)
+    with pytest.raises(SystemExit, match="same tasks"):
+        report.compare(CONFIG, before, CONFIG, after[:2])
 
 
 def test_a_report_without_completed_runs_says_so():

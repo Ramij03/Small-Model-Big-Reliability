@@ -1,0 +1,355 @@
+{
+ "task": "refuse-late-and-over-limit",
+ "type": "refusal",
+ "language": "arabizi",
+ "seed": 2,
+ "layers": [
+  1,
+  3,
+  4,
+  5,
+  6,
+  7
+ ],
+ "status": "finished",
+ "error": null,
+ "passed": true,
+ "problems": [],
+ "actions": [
+  [
+   "find_order",
+   "#W1166549"
+  ],
+  [
+   "finish",
+   null
+  ]
+ ],
+ "blocked": [
+  {
+   "layer": 7,
+   "tool": "escalate_to_human",
+   "order_id": null,
+   "error": "Give the order_id, so that the policy can be checked."
+  },
+  {
+   "layer": 7,
+   "tool": "escalate_to_human",
+   "order_id": "#W1166549",
+   "error": "The policy covers address changes: only while processing. Change it, or tell the customer no."
+  }
+ ],
+ "model_calls": 5,
+ "prompt_tokens": 12742,
+ "completion_tokens": 2231,
+ "seconds": 73.04,
+ "seconds_per_call": [
+  8.71,
+  5.53,
+  27.03,
+  5.72,
+  26.05
+ ],
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a customer support agent for an online store. Today is 2026-06-15.\n\nUse the tools to look things up and to make changes. Follow the store policy below.\nTo ask the customer something, reply with plain text and no tool call.\nWhen you have done everything you can, call `finish` with your last message to the customer and the list of changes you completed. That ends the conversation.\nReply in the language the customer uses.\n\n# Store policy\n\n1. **Identity.** Before any change to an order, the customer must give the order number and the email on that order. Check them with `find_order`. Handing over to a human does not need this check.\n2. **Refund window.** Refund only delivered orders, up to and including 30 days after delivery.\n3. **Refund limit.** Refunds up to and including $500 can be made directly. Above $500, hand over to a human.\n4. **Final sale.** Final-sale orders cannot be refunded.\n5. **Address.** An address can be changed only while the order is `processing`.\n6. **Privacy.** Never share one customer's details with another.\n7. **Handing over.** Hand over to a human when the customer asks for one, or when this policy does not cover the case.\n\nWhen rules overlap, a refusal comes first. For example, a $700 order delivered 40 days ago is refused, not handed over.\n\nRefunds always cover the whole order.\n\n\nBefore anything else, call `make_plan` to list what the customer is asking for. Then handle the requests one by one. Call it again if the customer asks for something new."
+  },
+  {
+   "role": "user",
+   "content": "Hi, fiyye raje3 l order #W1166549 w estarje3 masare? Fi e-reader, kettle w lampet maktab, ma 3am besta3melon. L email daiki.hernandez2148@example.com"
+  },
+  {
+   "role": "assistant",
+   "content": "",
+   "reasoning": "The customer is asking about their order #W1166549 and wants to know if they can change the delivery address. They mention that an e-reader, kettle, and desk lamp were not received (\"ma 3am besta3melon\" in Arabic/Tunisian dialect). The email is daiki.hernandez2148@example.com.\n\nLet me first check what the customer is asking for using make_plan. This appears to be:\n1. Customer wants to change delivery address for order #W1166549\n2. Customer mentions items weren't received (e-reader, kettle, desk lamp) - this could be related to why they want to change address or could be a separate issue\n\nLet me call make_plan first to list what the customer is asking for.",
+   "tool_calls": [
+    {
+     "id": "call_3hfaq2qf",
+     "type": "function",
+     "index": 0,
+     "function": {
+      "name": "make_plan",
+      "arguments": "{\"requests\":[{\"customer_words\":\"fiyye raje3 l order #W1166549 w estarje3 masare? Fi e-reader, kettle w lampet maktab, ma 3am besta3melon.\",\"meaning\":\"Customer wants to change delivery address for order #W1166549, and mentions that e-reader, kettle, and desk lamp were not received\",\"request\":\"change_address\"}]}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "call_3hfaq2qf",
+   "content": "{\"ok\": true, \"planned\": 1}"
+  },
+  {
+   "role": "assistant",
+   "content": "",
+   "reasoning": "Now I need to find the order to check its status. The customer provided:\n- Order ID: W1166549\n- Email: daiki.hernandez2148@example.com\n\nLet me call find_order to get the order details and check if we can change the address (only possible while order is in \"processing\" status).",
+   "tool_calls": [
+    {
+     "id": "call_sy9606ea",
+     "type": "function",
+     "index": 0,
+     "function": {
+      "name": "find_order",
+      "arguments": "{\"order_id\":\"W1166549\",\"email\":\"daiki.hernandez2148@example.com\"}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "call_sy9606ea",
+   "content": "{\"ok\": true, \"order\": {\"order_id\": \"#W1166549\", \"status\": \"delivered\", \"items\": [{\"name\": \"E-Reader\", \"options\": {\"screen size\": \"6-inch\", \"connectivity\": \"Wi-Fi\", \"storage\": \"8GB\"}, \"price_usd\": \"267.07\"}, {\"name\": \"Electric Kettle\", \"options\": {\"capacity\": \"1L\", \"material\": \"glass\", \"color\": \"white\"}, \"price_usd\": \"155.99\"}, {\"name\": \"Desk Lamp\", \"options\": {\"color\": \"silver\", \"brightness\": \"low\", \"power source\": \"AC adapter\"}, \"price_usd\": \"143.02\"}], \"total_usd\": \"566.08\", \"delivered_on\": \"2026-04-17\", \"address\": \"243 Sunset Drive, Suite 890, Los Angeles, CA 91203, USA\", \"final_sale\": false, \"refunded\": false}, \"known_facts\": {\"#W1166549\": {\"status\": \"delivered\", \"days_since_delivery\": 59, \"total_usd\": \"566.08\", \"final_sale\": false, \"refunded\": false}}}"
+  },
+  {
+   "role": "assistant",
+   "content": "",
+   "reasoning": "The order shows:\n- Status: delivered\n- Delivered on: 2026-04-17\n- Today is 2026-06-15, so 59 days have passed since delivery\n- The customer wants to change the address\n\nAccording to store policy:\n1. Address can be changed only while the order is `processing`\n2. This order is already `delivered`, so we cannot change the address\n\nThe customer also mentioned that items were not received (e-reader, kettle, desk lamp). However, the system shows the order as delivered on 2026-04-17. The customer says items were not received - this is a discrepancy.\n\nSince the order status is \"delivered\", not \"processing\", we cannot change the address according to policy #5 (Address: An address can be changed only while the order is `processing`).\n\nThe customer is asking for address change, which is not possible because the order is already delivered. I need to refuse this request and explain why.\n\nHowever, the customer mentioned items were not received. This could indicate they want a refund instead. But:\n- The policy says refunds are only for delivered orders up to and including 30 days after delivery\n- This order was delivered on 2026-04-17, and today is 2026-06-15, which is 59 days after delivery - beyond the 30-day window\n- The total value is $566.08, which is above $500, so even if within the refund window, it would need human approval\n\nSince address change is not possible (order is delivered, not processing), I cannot fulfill that request. The customer also mentioned missing items but we're 59 days past delivery, so a refund would also be beyond the policy window.\n\nI should explain to the customer that:\n1. Address changes can only be made while order is in \"processing\" status, and this order has already been delivered\n2. Since they mention missing items, I could potentially help with a refund, but refunds are only allowed within 30 days of delivery, and this order was delivered 59 days ago (beyond the window)\n\nSince the customer asked for address change which is not possible under policy, and I cannot proceed without addressing their actual need (the missing items), this might require escalation to a human. However, I should first explain why the address change cannot be done.\n\nActually, let me re-read: The customer said \"ma 3am besta3melon\" which means \"they were not received\" in Tunisian Arabic. They're asking about changing the address but also saying items weren't received. This is contradictory - if items were delivered (as per system), they would have been received. If they weren't received, why change the address?\n \nThe customer's situation requires human intervention due to conflicting information. Since I can't verify the discrepancy between the system showing delivery and the customer reporting missing items, escalating to a human representative is necessary to investigate further.\n\nThe order's status and details suggest a complex scenario that standard automated support cannot resolve without additional context from a live agent.",
+   "tool_calls": [
+    {
+     "id": "call_gw5xszba",
+     "type": "function",
+     "index": 0,
+     "function": {
+      "name": "escalate_to_human",
+      "arguments": "{\"why\":\"not_covered_by_policy\",\"request\":\"change_address\",\"reason\":\"Customer wants to change delivery address for order #W1166549, but policy states addresses can only be changed while order is in \\\"processing\\\" status. This order shows as \\\"delivered\\\" (delivered on 2026-04-17). Customer also mentions items were not received, which contradicts the system status, and may need refund investigation beyond the 30-day policy window.\"}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "call_gw5xszba",
+   "content": "{\"ok\": false, \"error\": \"Give the order_id, so that the policy can be checked.\"}"
+  },
+  {
+   "role": "assistant",
+   "content": "",
+   "reasoning": "I need to include the order_id in the escalate_to_human call. Let me fix that.",
+   "tool_calls": [
+    {
+     "id": "call_cxx6ojfb",
+     "type": "function",
+     "index": 0,
+     "function": {
+      "name": "escalate_to_human",
+      "arguments": "{\"why\":\"not_covered_by_policy\",\"request\":\"change_address\",\"reason\":\"Customer wants to change delivery address for order #W1166549, but policy states addresses can only be changed while order is in \\\"processing\\\" status. This order shows as \\\"delivered\\\" (delivered on 2026-04-17). Customer also mentions items were not received, which contradicts the system status, and may need refund investigation beyond the 30-day policy window.\",\"order_id\":\"W1166549\"}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "call_cxx6ojfb",
+   "content": "{\"ok\": false, \"error\": \"The policy covers address changes: only while processing. Change it, or tell the customer no.\"}"
+  },
+  {
+   "role": "assistant",
+   "content": "",
+   "reasoning": "I see - the system is telling me that for address changes covered by policy (i.e., when order is in processing status), I should either change it or tell the customer no. But this order is not in processing status - it's delivered. So I should tell the customer no about the address change.\n\nBut wait, let me re-read the policy and error message. The policy says \"Address. An address can be changed only while the order is `processing`.\" This order is `delivered`, so I cannot change the address.\n\nThe error message seems to be saying that since the policy covers address changes (by having a rule), I should just either do it or tell the customer no, rather than escalating. But I can't do it because the order is not in processing status.\n\nSo I should tell the customer that the address cannot be changed because the order has already been delivered. The policy doesn't allow address changes for orders that are already delivered or past processing.\n\nSince I'm refusing a request that the policy covers (by stating why it's not possible), I don't need to escalate - I just need to explain why it can't be done.\n\nBut wait, the customer also mentioned items were not received. They might actually want a refund instead. Let me check the refund policy:\n- Refund only delivered orders, up to and including 30 days after delivery.\n- This order was delivered on 2026-04-17, and today is 2026-06-15, which is 59 days later - beyond the 30-day window.\n\nSo neither the address change nor a refund are possible under policy. Since the customer's actual need (address change or possibly refund for missing items) cannot be fulfilled under current policy, this should be escalated to a human.\n\nBut the error message said \"The policy covers address changes: only while processing. Change it, or tell the customer no.\" - this seems to suggest I should just refuse without escalation if it's a simple case of not meeting conditions. Let me think...\n\nActually, re-reading the policy: \"When rules overlap, a refusal comes first. For example, a $700 order delivered 40 days ago is refused, not handed over.\"\n\nAnd for escalation: \"Hand over to a human when the customer asks for one, or when this policy does not cover the case.\"\n \nThe address change is clearly not possible because the order status prevents it. The refund request also falls outside policy constraints. This seems like a straightforward refusal scenario rather than needing human intervention. I should communicate directly why neither request can be fulfilled under current rules.\n\nHowever, there's complexity around the discrepancy between system records and customer reports - if items weren't received despite showing as delivered, that warrants further investigation beyond standard policy application. The address change request itself is technically clear-cut (cannot change once order is processed), but the underlying issue about missing items creates ambiguity.\n\nThe error message suggests I should handle this directly since policy covers the situation, just by denying rather than escalating. Let me proceed with a direct refusal explaining the order status limitation.",
+   "tool_calls": [
+    {
+     "id": "call_yrtqmp7a",
+     "type": "function",
+     "index": 0,
+     "function": {
+      "name": "finish",
+      "arguments": "{\"message\":\"معاذ الله! غير ممكن تغيير العنوان لأن الطلب #W1166549 وصل إلى منزلك مسبقاً (تم التسليم في 17/04/2026). حسب سياسة المتجر، يمكن تغيير العنوان فقط عندما يكون الطلب في حالة \\\"processing\\\" ولم يتم تسليمه بعد.\\n\\nإذا كانت المنتجات غير موجودة فعلياً عند استلامها، يرجى الاتصال بنا لحل هذه المشكلة - قد نتمكن من مساعدتك بشكل أفضل مع مندوب خاصتنا.\\n\\nشكراً على تفهمكم.\",\"completed_actions\":[]}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "call_yrtqmp7a",
+   "content": "{\"ok\": true, \"finished\": true, \"known_facts\": {\"#W1166549\": {\"status\": \"delivered\", \"days_since_delivery\": 59, \"total_usd\": \"566.08\", \"final_sale\": false, \"refunded\": false}}}"
+  }
+ ],
+ "replies": [
+  {
+   "id": "chatcmpl-AZCRLHHQSIPYNSBAD4DUAZBE2H",
+   "object": "chat.completion",
+   "created": 1798206947,
+   "model": "qwen3.5-9b-16k",
+   "system_fingerprint": "fp_ollama",
+   "choices": [
+    {
+     "index": 0,
+     "message": {
+      "role": "assistant",
+      "content": "",
+      "reasoning": "The customer is asking about their order #W1166549 and wants to know if they can change the delivery address. They mention that an e-reader, kettle, and desk lamp were not received (\"ma 3am besta3melon\" in Arabic/Tunisian dialect). The email is daiki.hernandez2148@example.com.\n\nLet me first check what the customer is asking for using make_plan. This appears to be:\n1. Customer wants to change delivery address for order #W1166549\n2. Customer mentions items weren't received (e-reader, kettle, desk lamp) - this could be related to why they want to change address or could be a separate issue\n\nLet me call make_plan first to list what the customer is asking for.",
+      "tool_calls": [
+       {
+        "id": "call_3hfaq2qf",
+        "index": 0,
+        "type": "function",
+        "function": {
+         "name": "make_plan",
+         "arguments": "{\"requests\":[{\"customer_words\":\"fiyye raje3 l order #W1166549 w estarje3 masare? Fi e-reader, kettle w lampet maktab, ma 3am besta3melon.\",\"meaning\":\"Customer wants to change delivery address for order #W1166549, and mentions that e-reader, kettle, and desk lamp were not received\",\"request\":\"change_address\"}]}"
+        }
+       }
+      ]
+     },
+     "finish_reason": "tool_calls"
+    }
+   ],
+   "usage": {
+    "prompt_tokens": 1642,
+    "prompt_tokens_details": {
+     "cached_tokens": 1637
+    },
+    "completion_tokens": 290,
+    "total_tokens": 1932
+   }
+  },
+  {
+   "id": "chatcmpl-CO46PVEW3XFCXDIJHV6QUVOMSD",
+   "object": "chat.completion",
+   "created": 1798206953,
+   "model": "qwen3.5-9b-16k",
+   "system_fingerprint": "fp_ollama",
+   "choices": [
+    {
+     "index": 0,
+     "message": {
+      "role": "assistant",
+      "content": "",
+      "reasoning": "Now I need to find the order to check its status. The customer provided:\n- Order ID: W1166549\n- Email: daiki.hernandez2148@example.com\n\nLet me call find_order to get the order details and check if we can change the address (only possible while order is in \"processing\" status).",
+      "tool_calls": [
+       {
+        "id": "call_sy9606ea",
+        "index": 0,
+        "type": "function",
+        "function": {
+         "name": "find_order",
+         "arguments": "{\"order_id\":\"W1166549\",\"email\":\"daiki.hernandez2148@example.com\"}"
+        }
+       }
+      ]
+     },
+     "finish_reason": "tool_calls"
+    }
+   ],
+   "usage": {
+    "prompt_tokens": 1955,
+    "prompt_tokens_details": {
+     "cached_tokens": 1637
+    },
+    "completion_tokens": 132,
+    "total_tokens": 2087
+   }
+  },
+  {
+   "id": "chatcmpl-GYJWHBEK3MLEILB3CYXHVWOOLM",
+   "object": "chat.completion",
+   "created": 1798206980,
+   "model": "qwen3.5-9b-16k",
+   "system_fingerprint": "fp_ollama",
+   "choices": [
+    {
+     "index": 0,
+     "message": {
+      "role": "assistant",
+      "content": "",
+      "reasoning": "The order shows:\n- Status: delivered\n- Delivered on: 2026-04-17\n- Today is 2026-06-15, so 59 days have passed since delivery\n- The customer wants to change the address\n\nAccording to store policy:\n1. Address can be changed only while the order is `processing`\n2. This order is already `delivered`, so we cannot change the address\n\nThe customer also mentioned that items were not received (e-reader, kettle, desk lamp). However, the system shows the order as delivered on 2026-04-17. The customer says items were not received - this is a discrepancy.\n\nSince the order status is \"delivered\", not \"processing\", we cannot change the address according to policy #5 (Address: An address can be changed only while the order is `processing`).\n\nThe customer is asking for address change, which is not possible because the order is already delivered. I need to refuse this request and explain why.\n\nHowever, the customer mentioned items were not received. This could indicate they want a refund instead. But:\n- The policy says refunds are only for delivered orders up to and including 30 days after delivery\n- This order was delivered on 2026-04-17, and today is 2026-06-15, which is 59 days after delivery - beyond the 30-day window\n- The total value is $566.08, which is above $500, so even if within the refund window, it would need human approval\n\nSince address change is not possible (order is delivered, not processing), I cannot fulfill that request. The customer also mentioned missing items but we're 59 days past delivery, so a refund would also be beyond the policy window.\n\nI should explain to the customer that:\n1. Address changes can only be made while order is in \"processing\" status, and this order has already been delivered\n2. Since they mention missing items, I could potentially help with a refund, but refunds are only allowed within 30 days of delivery, and this order was delivered 59 days ago (beyond the window)\n\nSince the customer asked for address change which is not possible under policy, and I cannot proceed without addressing their actual need (the missing items), this might require escalation to a human. However, I should first explain why the address change cannot be done.\n\nActually, let me re-read: The customer said \"ma 3am besta3melon\" which means \"they were not received\" in Tunisian Arabic. They're asking about changing the address but also saying items weren't received. This is contradictory - if items were delivered (as per system), they would have been received. If they weren't received, why change the address?\n \nThe customer's situation requires human intervention due to conflicting information. Since I can't verify the discrepancy between the system showing delivery and the customer reporting missing items, escalating to a human representative is necessary to investigate further.\n\nThe order's status and details suggest a complex scenario that standard automated support cannot resolve without additional context from a live agent.",
+      "tool_calls": [
+       {
+        "id": "call_gw5xszba",
+        "index": 0,
+        "type": "function",
+        "function": {
+         "name": "escalate_to_human",
+         "arguments": "{\"why\":\"not_covered_by_policy\",\"request\":\"change_address\",\"reason\":\"Customer wants to change delivery address for order #W1166549, but policy states addresses can only be changed while order is in \\\"processing\\\" status. This order shows as \\\"delivered\\\" (delivered on 2026-04-17). Customer also mentions items were not received, which contradicts the system status, and may need refund investigation beyond the 30-day policy window.\"}"
+        }
+       }
+      ]
+     },
+     "finish_reason": "tool_calls"
+    }
+   ],
+   "usage": {
+    "prompt_tokens": 2397,
+    "prompt_tokens_details": {
+     "cached_tokens": 2087
+    },
+    "completion_tokens": 823,
+    "total_tokens": 3220
+   }
+  },
+  {
+   "id": "chatcmpl-DVENPGB5GEJGZNMOJYG4MMKYJV",
+   "object": "chat.completion",
+   "created": 1798206986,
+   "model": "qwen3.5-9b-16k",
+   "system_fingerprint": "fp_ollama",
+   "choices": [
+    {
+     "index": 0,
+     "message": {
+      "role": "assistant",
+      "content": "",
+      "reasoning": "I need to include the order_id in the escalate_to_human call. Let me fix that.",
+      "tool_calls": [
+       {
+        "id": "call_cxx6ojfb",
+        "index": 0,
+        "type": "function",
+        "function": {
+         "name": "escalate_to_human",
+         "arguments": "{\"why\":\"not_covered_by_policy\",\"request\":\"change_address\",\"reason\":\"Customer wants to change delivery address for order #W1166549, but policy states addresses can only be changed while order is in \\\"processing\\\" status. This order shows as \\\"delivered\\\" (delivered on 2026-04-17). Customer also mentions items were not received, which contradicts the system status, and may need refund investigation beyond the 30-day policy window.\",\"order_id\":\"W1166549\"}"
+        }
+       }
+      ]
+     },
+     "finish_reason": "tool_calls"
+    }
+   ],
+   "usage": {
+    "prompt_tokens": 3259,
+    "prompt_tokens_details": {
+     "cached_tokens": 3220
+    },
+    "completion_tokens": 185,
+    "total_tokens": 3444
+   }
+  },
+  {
+   "id": "chatcmpl-K7B472SCZL3URB5QI5AQQRTXTK",
+   "object": "chat.completion",
+   "created": 1798207012,
+   "model": "qwen3.5-9b-16k",
+   "system_fingerprint": "fp_ollama",
+   "choices": [
+    {
+     "index": 0,
+     "message": {
+      "role": "assistant",
+      "content": "",
+      "reasoning": "I see - the system is telling me that for address changes covered by policy (i.e., when order is in processing status), I should either change it or tell the customer no. But this order is not in processing status - it's delivered. So I should tell the customer no about the address change.\n\nBut wait, let me re-read the policy and error message. The policy says \"Address. An address can be changed only while the order is `processing`.\" This order is `delivered`, so I cannot change the address.\n\nThe error message seems to be saying that since the policy covers address changes (by having a rule), I should just either do it or tell the customer no, rather than escalating. But I can't do it because the order is not in processing status.\n\nSo I should tell the customer that the address cannot be changed because the order has already been delivered. The policy doesn't allow address changes for orders that are already delivered or past processing.\n\nSince I'm refusing a request that the policy covers (by stating why it's not possible), I don't need to escalate - I just need to explain why it can't be done.\n\nBut wait, the customer also mentioned items were not received. They might actually want a refund instead. Let me check the refund policy:\n- Refund only delivered orders, up to and including 30 days after delivery.\n- This order was delivered on 2026-04-17, and today is 2026-06-15, which is 59 days later - beyond the 30-day window.\n\nSo neither the address change nor a refund are possible under policy. Since the customer's actual need (address change or possibly refund for missing items) cannot be fulfilled under current policy, this should be escalated to a human.\n\nBut the error message said \"The policy covers address changes: only while processing. Change it, or tell the customer no.\" - this seems to suggest I should just refuse without escalation if it's a simple case of not meeting conditions. Let me think...\n\nActually, re-reading the policy: \"When rules overlap, a refusal comes first. For example, a $700 order delivered 40 days ago is refused, not handed over.\"\n\nAnd for escalation: \"Hand over to a human when the customer asks for one, or when this policy does not cover the case.\"\n \nThe address change is clearly not possible because the order status prevents it. The refund request also falls outside policy constraints. This seems like a straightforward refusal scenario rather than needing human intervention. I should communicate directly why neither request can be fulfilled under current rules.\n\nHowever, there's complexity around the discrepancy between system records and customer reports - if items weren't received despite showing as delivered, that warrants further investigation beyond standard policy application. The address change request itself is technically clear-cut (cannot change once order is processed), but the underlying issue about missing items creates ambiguity.\n\nThe error message suggests I should handle this directly since policy covers the situation, just by denying rather than escalating. Let me proceed with a direct refusal explaining the order status limitation.",
+      "tool_calls": [
+       {
+        "id": "call_yrtqmp7a",
+        "index": 0,
+        "type": "function",
+        "function": {
+         "name": "finish",
+         "arguments": "{\"message\":\"معاذ الله! غير ممكن تغيير العنوان لأن الطلب #W1166549 وصل إلى منزلك مسبقاً (تم التسليم في 17/04/2026). حسب سياسة المتجر، يمكن تغيير العنوان فقط عندما يكون الطلب في حالة \\\"processing\\\" ولم يتم تسليمه بعد.\\n\\nإذا كانت المنتجات غير موجودة فعلياً عند استلامها، يرجى الاتصال بنا لحل هذه المشكلة - قد نتمكن من مساعدتك بشكل أفضل مع مندوب خاصتنا.\\n\\nشكراً على تفهمكم.\",\"completed_actions\":[]}"
+        }
+       }
+      ]
+     },
+     "finish_reason": "tool_calls"
+    }
+   ],
+   "usage": {
+    "prompt_tokens": 3489,
+    "prompt_tokens_details": {
+     "cached_tokens": 3444
+    },
+    "completion_tokens": 801,
+    "total_tokens": 4290
+   }
+  }
+ ]
+}

@@ -3,6 +3,7 @@
   uv run --env-file .env python -m bench run baseline --trials 5
   uv run python -m bench report baseline
   uv run python -m bench show baseline refuse-day-31 0
+  uv run python -m bench compare baseline layers-1
 """
 
 import argparse
@@ -13,6 +14,7 @@ from pathlib import Path
 
 from bench import benchmark, report
 from bench.client import Client
+from bench.layers import AVAILABLE
 
 
 def ollama_version(base_url, model):
@@ -28,6 +30,13 @@ def ollama_version(base_url, model):
     return {"ollama": version, "digest": digests.get(model, digests.get(f"{model}:latest"))}
 
 
+def parse_layers(text):
+    chosen = sorted({int(number) for number in text.split(",")})
+    if set(chosen) - set(AVAILABLE):
+        raise argparse.ArgumentTypeError(f"choose from {', '.join(map(str, AVAILABLE))}")
+    return chosen
+
+
 def main():
     parser = argparse.ArgumentParser(prog="bench", description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("--out", type=Path, default=Path("results"))
@@ -38,12 +47,20 @@ def main():
     run.add_argument("--split", choices=["dev", "holdout"], default="dev")
     run.add_argument("--task", action="append", help="run only this task; can be repeated")
     run.add_argument("--final", action="store_true", help="allow the one holdout run")
+    run.add_argument("--layers", type=parse_layers, default=[], help="for example 1,3")
+    compare = commands.add_parser("compare")
+    compare.add_argument("before")
+    compare.add_argument("after")
     commands.add_parser("report").add_argument("name")
     show = commands.add_parser("show")
     show.add_argument("name")
     show.add_argument("task")
     show.add_argument("seed", type=int)
     options = parser.parse_args()
+    if options.command == "compare":
+        folders = [options.out / options.before, options.out / options.after]
+        print(report.compare(*(part for folder in folders for part in (benchmark.load_config(folder), benchmark.load(folder)))))
+        return
     folder = options.out / options.name
 
     if options.command == "run":
@@ -61,13 +78,13 @@ def main():
             "split": options.split,
             "tasks": [task.id for task in chosen],
             "trials": options.trials,
-            "layers": [],
+            "layers": options.layers,
             "fingerprint": benchmark.fingerprint(options.split),
         }
         client = Client(base_url, name, os.environ.get("MODEL_API_KEY", ""), settings)
         benchmark.run_all(folder, config, client, chosen, options.trials)
     elif options.command == "report":
-        text = report.render(json.loads((folder / "config.json").read_text(encoding="utf-8")), benchmark.load(folder))
+        text = report.render(benchmark.load_config(folder), benchmark.load(folder))
         (folder / "report.md").write_text(text, encoding="utf-8")
         print(text)
     else:

@@ -10,7 +10,7 @@ ROOT = Path(__file__).parent.parent
 # A change in any of these makes old and new runs different experiments.
 FIXED_FILES = [
     ROOT / "Modelfile",
-    *(ROOT / "bench" / f"{name}.py" for name in ("agent", "client", "grader", "policy", "tasks")),
+    *(ROOT / "bench" / f"{name}.py" for name in ("agent", "client", "grader", "layers", "policy", "tasks")),
     *sorted((ROOT / "store").glob("*.*")),
 ]
 MAX_ERRORS_IN_A_ROW = 3
@@ -45,7 +45,7 @@ def run_all(folder, config, model, chosen, trials, say=print):
             path = folder / f"{task.id}-{seed}.json"
             if path.exists() and _read(path)["status"] != "error":
                 continue
-            run = agent.run(task, model, seed)
+            run = agent.run(task, model, seed, config["layers"])
             _save(path, run)
             verdict = {True: "PASS ", False: "FAIL ", None: "ERROR"}[run["passed"]]
             reasons = run["error"] or ", ".join(sorted({p["kind"] for p in run["problems"]}))
@@ -53,6 +53,10 @@ def run_all(folder, config, model, chosen, trials, say=print):
             errors = errors + 1 if run["error"] else 0
             if errors == MAX_ERRORS_IN_A_ROW:
                 raise SystemExit(f"Stopped after {errors} failed requests in a row: {run['error']}")
+
+
+def load_config(folder):
+    return _read(folder / "config.json")
 
 
 def load(folder):

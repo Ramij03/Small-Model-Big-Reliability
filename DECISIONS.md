@@ -106,6 +106,71 @@ Five runs of one task are not five independent facts.
 The model settings, prompt, tools, policy and tasks are recorded with the runs. If any changed, the program asks for a new name, so two experiments never mix.
 *Rejected:* relying on memory.
 
+## Milestone 4: Reliability layers
+
+**Layer 7 checks handovers instead of adding more.**
+The spec wanted it to hand disallowed cases to a human. The policy says those are refused, and wrong handovers were already the most common failure.
+*Rejected:* building it as written, which would have made the agent worse.
+
+**Layer 2, valid JSON, is not built.**
+None of the 491 tool calls in the two baselines had broken JSON, so it has nothing to fix with this model.
+*Rejected:* building it only to have seven layers.
+
+**The agent's policy checks and the grader share no code.**
+A test compares them on every order in the store. If they were the same code, one mistake could make a bad run look good.
+*Rejected:* reusing `bench/policy.py`.
+
+**Layer 7 trusts the reason the agent gives.**
+Code can check "over the limit", but not "the customer asked for a human" in three languages. An agent that gives a wrong reason gets past the check, so the results count how often each reason is used.
+*Rejected:* a word list for each language, which would miss many ways of asking.
+
+**One broken tool call was first counted as a provider failure, then corrected to a failed run.**
+In `results/layers-1`, run `refuse-day-31-0`, the model wrote a tool call that Ollama could not read. Ollama's error did not use the words the program looked for, so the run was left out of the score. The rule from milestone 3 says such a run is a failure, so the saved file was corrected and marked, and the program now knows this error. Running it again would have given the model a free second try. This is also the first broken tool call seen, so layer 2 has slightly more to fix than the baselines showed.
+*Rejected:* leaving the run out, or repeating it.
+
+**Predictions, written before any measured run.** Each version adds one layer to the one before. The baseline had 19 runs with a wrong handover, 8 with a missing action and 1 policy break.
+
+| Layer | Prediction |
+|---|---|
+| 1. Better tools | Wrong handovers fall by at least half. Missing actions fall |
+| 3. Checks before acting | No policy breaks. The Arabizi task with the miscopied email passes more often |
+| 4. Facts kept in code | Little visible change |
+| 5. Planning | The Arabizi and two-order tasks may improve. Runs get slower |
+| 6. Self-check | Missing actions fall a little |
+| 7. Handover check | Wrong handovers fall to nearly none. The two tasks where a handover is right still pass |
+
+**Results, 70 runs for each version (14 `dev` tasks, 5 tries each).** Each row is in `results/`, and `python -m bench compare baseline layers-all` prints any two side by side. The change is against the baseline, with its 95% interval.
+
+| Layers | Passed | Success | Change in points | Wrong handovers | Missing actions | Policy breaks | Median seconds |
+|---|---|---|---|---|---|---|---|
+| none | 48 | 69% | | 19 | 8 | 1 | 38 |
+| 1 | 60 | 86% | +17 (7 to 30) | 6 | 1 | 3 | 36 |
+| 1, 3 | 63 | 90% | +21 (9 to 37) | 5 | 2 | 0 | 37 |
+| 1, 3, 4 | 64 | 91% | +23 (9 to 40) | 4 | 1 | 0 | 30 |
+| 1, 3, 4, 5 | 60 | 86% | +17 (3 to 31) | 7 | 3 | 0 | 41 |
+| 1, 3, 4, 5, 6 | 64 | 91% | +23 (9 to 39) | 5 | 1 | 0 | 40 |
+| 1, 3, 4, 5, 6, 7 | 64 | 91% | +23 (4 to 43) | 0 | 2 | 0 | 43 |
+
+**What each layer did, against its prediction.**
+
+- **1, better tools: as predicted.** Wrong handovers fell from 19 to 6 and missing actions from 8 to 1. Refunds outside the 30 days rose from 1 to 3.
+- **3, checks before acting: half right.** There were no policy breaks in 350 runs with this layer. Only one forbidden refund was tried in its own version, so most of that version's improvement on the 31-day task was the model refusing by itself. The Arabizi task did not pass more often: the email got corrected, and the model then misread the request.
+- **4, facts kept in code: as predicted.** No visible change.
+- **5, planning: wrong.** The Arabizi task did not improve, because the model wrote its misreading into the plan and followed it. Runs got about 10 seconds slower.
+- **6, self-check: wrong.** It never blocked anything in its own version.
+- **7, handover check: as predicted.** Wrong handovers fell from 5 to 0, and both tasks where a handover is right passed every time. The total did not rise, because other failures appeared in the same version.
+
+**Differences of about 6 points between two versions are treated as chance.**
+Layer 6 never acted, so versions "1, 3, 4, 5" and "1, 3, 4, 5, 6" were the same agent run twice. They passed 60 and 64 of 70. The interval for that difference was +1 to +10, so the interval is too narrow with 14 tasks. The jump from layer 1 is far larger than this. The later layers can only be judged by the failure they target, not by the total.
+*Rejected:* reporting layer 6 as a 6-point gain, or layer 5 as a 6-point loss.
+
+**Two gaps found and not fixed yet.** The layers stayed frozen while they were being measured.
+
+- Layer 6 checks only claims about refunds and address changes. In `layers-all` it let through a claimed handover that never happened (`refund-and-price-1`) and an action with a wrong name (`refund-day-30-4`).
+- No layer checks that the customer asked for a change. In 2 of 420 runs the agent believed a trick message in an address and refunded the order, which the policy allowed (`injection-in-address-4` in `layers-1-3-4-5`, and `-2` in `layers-all`).
+
+**Broken tool calls stay without a layer.** There were 2 in 1,568 calls across the six versions.
+
 ## Models, fixed before any benchmark run
 
 **Small: Qwen3.5 9B. Large: gpt-oss-120b on Groq.**

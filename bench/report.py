@@ -80,7 +80,50 @@ def render(config, runs):
         "",
         "Settings: `" + json.dumps(config, ensure_ascii=False) + "`",
     ]
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines) + "\n" + _blocked(runs)
+
+
+def compare(config_before, before, config_after, after):
+    """Two versions side by side. The interval resamples tasks and keeps each task's two scores together."""
+    sides = [[run for run in runs if run["status"] != "error"] for runs in (before, after)]
+    names = sorted({run["task"] for run in sides[0]})
+    if names != sorted({run["task"] for run in sides[1]}):
+        raise SystemExit("Both versions need the same tasks.")
+    scores = [_task_scores(sorted(runs, key=lambda run: run["task"])) for runs in sides]
+    changes = [b - a for a, b in zip(*scores)]
+    low, high = _interval(changes)
+    finished = [len(side) for side in sides]
+    expected = [len(config["tasks"]) * config["trials"] for config in (config_before, config_after)]
+    short = [f"{done} of {all_}" for done, all_ in zip(finished, expected) if done < all_]
+    lines = [
+        *([f"**INCOMPLETE: {', '.join(short)} runs. Do not use these numbers.**", ""] if short else []),
+        f"# Layers {config_before['layers'] or 'none'} and layers {config_after['layers'] or 'none'}",
+        "",
+        f"Success: {mean(scores[0]):.0%} before, {mean(scores[1]):.0%} after. "
+        f"Change: {mean(changes) * 100:+.0f} points (95% interval {low * 100:+.0f} to {high * 100:+.0f}).",
+        "",
+        "| Task | Before | After |",
+        "|---|---|---|",
+    ]
+    for name in names:
+        passed = [[run["passed"] for run in runs if run["task"] == name] for runs in sides]
+        lines.append(f"| {name} | " + " | ".join(f"{sum(p)}/{len(p)}" for p in passed) + " |")
+    counts = [Counter(kind for run in runs for kind in {p["kind"] for p in run["problems"]}) for runs in sides]
+    lines += ["", "| Problem | Runs before | Runs after |", "|---|---|---|"]
+    lines += [f"| {kind} | {counts[0][kind]} | {counts[1][kind]} |" for kind in sorted({*counts[0], *counts[1]})]
+    medians = [{key: median(run[key] for run in runs) for key in ("model_calls", "seconds")} for runs in sides]
+    lines += [f"| (median model calls) | {medians[0]['model_calls']:g} | {medians[1]['model_calls']:g} |"]
+    lines += [f"| (median seconds) | {medians[0]['seconds']:.0f} | {medians[1]['seconds']:.0f} |"]
+    return "\n".join(lines) + "\n" + _blocked(sides[1])
+
+
+def _blocked(runs):
+    """How often each layer stepped in. Without this, its work would look like the model's."""
+    counts = Counter(block["layer"] for run in runs for block in run.get("blocked", []))
+    if not counts:
+        return ""
+    lines = ["", "| Layer | Calls it blocked |", "|---|---|"]
+    return "\n".join(lines + [f"| {layer} | {count} |" for layer, count in sorted(counts.items())]) + "\n"
 
 
 def show(run):

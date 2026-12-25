@@ -9,8 +9,9 @@ from time import monotonic as now
 from bench import tasks
 from bench.client import ModelError, RejectedOutput
 from bench.grader import grade
+from bench.layers import Layers
 from bench.policy import successful_calls
-from store.tools import TOOLS, call
+from store.tools import TOOLS
 
 MAX_MODEL_CALLS = 15
 MAX_SECONDS = 300
@@ -74,12 +75,14 @@ def _describe(name):
 TOOL_DESCRIPTIONS = [_describe(name) for name in TOOLS]
 
 
-def run(task, model, seed):
+def run(task, model, seed, layers=()):
     """Run one task once and grade it. Returns a record that can be saved as JSON."""
     conn = tasks.prepare(task)
     today = conn.execute("SELECT value FROM store_info WHERE key = 'today'").fetchone()[0]
+    helper = Layers(layers, conn, today, TOOL_DESCRIPTIONS)
+    helper.hear(task.customer)
     messages = [
-        {"role": "system", "content": PROMPT.format(today=today, policy=POLICY)},
+        {"role": "system", "content": PROMPT.format(today=today, policy=POLICY) + helper.prompt},
         {"role": "user", "content": task.customer},
     ]
     replies, seconds, said = [], [], []
@@ -96,7 +99,7 @@ def run(task, model, seed):
             break
         asked = now()
         try:
-            answer = model(messages, TOOL_DESCRIPTIONS, seed, left)
+            answer = model(messages, helper.tools, seed, left)
         except TimeoutError:
             status = "time_limit"
             break
@@ -118,7 +121,7 @@ def run(task, model, seed):
         for item in calls:
             function = item.get("function") or {}
             name, inputs = function.get("name"), _parse(function.get("arguments"))
-            result = call(conn, name, inputs)
+            result = helper.call(name, inputs)
             messages.append({"role": "tool", "tool_call_id": item.get("id", ""), "content": json.dumps(result, ensure_ascii=False)})
             if name == "finish" and result["ok"]:
                 status = "finished"
@@ -128,6 +131,7 @@ def run(task, model, seed):
             else:
                 said_back, unsent = unsent or NOTHING_TO_ADD[task.language], ""
             messages.append({"role": "user", "content": said_back})
+            helper.hear(said_back)
 
     problems = grade(task, conn, said)
     actions = [[tool, order_id] for tool, order_id, _ in successful_calls(conn)]
@@ -138,11 +142,13 @@ def run(task, model, seed):
         "type": task.type,
         "language": task.language,
         "seed": seed,
+        "layers": helper.active,
         "status": status,
         "error": error,
         "passed": None if status == "error" else status == "finished" and not problems,
         "problems": [asdict(problem) for problem in problems],
         "actions": actions,
+        "blocked": helper.blocked,
         "model_calls": len(seconds),
         "prompt_tokens": sum(u.get("prompt_tokens") or 0 for u in usage),
         "completion_tokens": sum(u.get("completion_tokens") or 0 for u in usage),

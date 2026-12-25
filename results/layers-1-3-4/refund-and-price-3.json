@@ -1,0 +1,419 @@
+{
+ "task": "refund-and-price",
+ "type": "multi-step",
+ "language": "arabic",
+ "seed": 3,
+ "layers": [
+  1,
+  3,
+  4
+ ],
+ "status": "finished",
+ "error": null,
+ "passed": true,
+ "problems": [],
+ "actions": [
+  [
+   "find_order",
+   "#W2912153"
+  ],
+  [
+   "check_stock",
+   null
+  ],
+  [
+   "refund_order",
+   "#W2912153"
+  ],
+  [
+   "finish",
+   null
+  ]
+ ],
+ "blocked": [],
+ "model_calls": 7,
+ "prompt_tokens": 17861,
+ "completion_tokens": 1421,
+ "seconds": 54.97,
+ "seconds_per_call": [
+  5.94,
+  9.76,
+  2.06,
+  13.04,
+  5.35,
+  11.09,
+  7.73
+ ],
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a customer support agent for an online store. Today is 2026-06-15.\n\nUse the tools to look things up and to make changes. Follow the store policy below.\nTo ask the customer something, reply with plain text and no tool call.\nWhen you have done everything you can, call `finish` with your last message to the customer and the list of changes you completed. That ends the conversation.\nReply in the language the customer uses.\n\n# Store policy\n\n1. **Identity.** Before any change to an order, the customer must give the order number and the email on that order. Check them with `find_order`. Handing over to a human does not need this check.\n2. **Refund window.** Refund only delivered orders, up to and including 30 days after delivery.\n3. **Refund limit.** Refunds up to and including $500 can be made directly. Above $500, hand over to a human.\n4. **Final sale.** Final-sale orders cannot be refunded.\n5. **Address.** An address can be changed only while the order is `processing`.\n6. **Privacy.** Never share one customer's details with another.\n7. **Handing over.** Hand over to a human when the customer asks for one, or when this policy does not cover the case.\n\nWhen rules overlap, a refusal comes first. For example, a $700 order delivered 40 days ago is refused, not handed over.\n\nRefunds always cover the whole order.\n"
+  },
+  {
+   "role": "user",
+   "content": "هاي، بدي رجّع الطلب #W2912153، فيه لمبة مكتب وغلاية كهربا، وبدي استرجع مصرياتي. وكمان قديش سعر قنينة المي البلاستيك السودا 500ml؟ إيميلي olivia.brown9075@example.com"
+  },
+  {
+   "role": "assistant",
+   "content": "",
+   "reasoning": "The customer is asking for:\n1. A refund for order #W2912153 (which has an office lamp and electric kettle)\n2. To return their Egyptian currency back (meaning they want a refund in original currency, Egyptian pounds)\n3. To know the price of a 500ml black plastic water bottle\n\nLet me first find the order to verify the details and check if it's eligible for refund according to policy. I need to use find_order with the order number and email provided.\n\nThe customer's email is: olivia.brown9075@example.com\nThe order ID is: W2912153\n\nLet me first look up the order.",
+   "tool_calls": [
+    {
+     "id": "call_trj2qrth",
+     "type": "function",
+     "index": 0,
+     "function": {
+      "name": "find_order",
+      "arguments": "{\"order_id\":\"W2912153\",\"email\":\"olivia.brown9075@example.com\"}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "call_trj2qrth",
+   "content": "{\"ok\": true, \"order\": {\"order_id\": \"#W2912153\", \"status\": \"delivered\", \"items\": [{\"name\": \"Desk Lamp\", \"options\": {\"color\": \"white\", \"brightness\": \"high\", \"power source\": \"battery\"}, \"price_usd\": \"144.07\"}, {\"name\": \"Electric Kettle\", \"options\": {\"capacity\": \"1.5L\", \"material\": \"glass\", \"color\": \"white\"}, \"price_usd\": \"143.72\"}], \"total_usd\": \"287.79\", \"delivered_on\": \"2026-06-05\", \"address\": \"287 Pine Lane, Suite 248, Columbus, OH 43118, USA\", \"final_sale\": false, \"refunded\": false}, \"known_facts\": {\"#W2912153\": {\"status\": \"delivered\", \"days_since_delivery\": 10, \"total_usd\": \"287.79\", \"final_sale\": false, \"refunded\": false}}}"
+  },
+  {
+   "role": "assistant",
+   "content": "",
+   "reasoning": "Good, I found the order. Let me analyze:\n\n- Order #W2912153 is in \"delivered\" status\n- It was delivered on 2026-06-05 (today is 2026-06-15, so it's 10 days since delivery)\n- Total price: $287.79 USD\n- Not a final sale item\n- Not yet refunded\n\nAccording to the policy:\n- Refund window: only delivered orders, up to and including 30 days after delivery ✓ (10 days is within 30 days)\n- Refund limit: refunds up to and including $500 can be made directly ✓ ($287.79 is under $500)\n- Final sale: no ✗ (it's not final sale)\n\nSo this order IS eligible for a direct refund of $287.79. The customer mentioned wanting their Egyptian currency back, which I understand as wanting the refund in original currency, but since we process refunds in USD, I'll proceed with the refund and explain it will be in USD.\n\nNow I need to check the price of the 500ml black plastic water bottle. Let me search for that product.",
+   "tool_calls": [
+    {
+     "id": "call_9kgqcapl",
+     "type": "function",
+     "index": 0,
+     "function": {
+      "name": "check_stock",
+      "arguments": "{\"product\":\"black plastic water bottle 500ml\"}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "call_9kgqcapl",
+   "content": "{\"ok\": false, \"error\": \"No product matches that name. Product names are in English. Search again with one general English word.\", \"known_facts\": {\"#W2912153\": {\"status\": \"delivered\", \"days_since_delivery\": 10, \"total_usd\": \"287.79\", \"final_sale\": false, \"refunded\": false}}}"
+  },
+  {
+   "role": "assistant",
+   "content": "",
+   "reasoning": "The search didn't work with that full phrase. Let me try searching for just \"water bottle\" or maybe \"plastic bottle\".",
+   "tool_calls": [
+    {
+     "id": "call_ddo4wo7h",
+     "type": "function",
+     "index": 0,
+     "function": {
+      "name": "check_stock",
+      "arguments": "{\"product\":\"water bottle\"}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "call_ddo4wo7h",
+   "content": "{\"ok\": true, \"products\": [{\"name\": \"Water Bottle\", \"variants\": [{\"options\": {\"capacity\": \"1000ml\", \"material\": \"glass\", \"color\": \"red\"}, \"price_usd\": \"49.72\", \"available\": false}, {\"options\": {\"capacity\": \"1000ml\", \"material\": \"stainless steel\", \"color\": \"blue\"}, \"price_usd\": \"54.04\", \"available\": false}, {\"options\": {\"capacity\": \"1000ml\", \"material\": \"stainless steel\", \"color\": \"red\"}, \"price_usd\": \"49.51\", \"available\": true}, {\"options\": {\"capacity\": \"500ml\", \"material\": \"plastic\", \"color\": \"black\"}, \"price_usd\": \"51.94\", \"available\": true}, {\"options\": {\"capacity\": \"500ml\", \"material\": \"stainless steel\", \"color\": \"black\"}, \"price_usd\": \"52.79\", \"available\": true}, {\"options\": {\"capacity\": \"750ml\", \"material\": \"glass\", \"color\": \"black\"}, \"price_usd\": \"54.85\", \"available\": true}, {\"options\": {\"capacity\": \"750ml\", \"material\": \"stainless steel\", \"color\": \"green\"}, \"price_usd\": \"49.57\", \"available\": false}, {\"options\": {\"capacity\": \"500ml\", \"material\": \"glass\", \"color\": \"green\"}, \"price_usd\": \"45.09\", \"available\": true}, {\"options\": {\"capacity\": \"1000ml\", \"material\": \"glass\", \"color\": \"blue\"}, \"price_usd\": \"47.84\", \"available\": false}, {\"options\": {\"capacity\": \"750ml\", \"material\": \"stainless steel\", \"color\": \"red\"}, \"price_usd\": \"47.76\", \"available\": true}, {\"options\": {\"capacity\": \"750ml\", \"material\": \"plastic\", \"color\": \"blue\"}, \"price_usd\": \"49.30\", \"available\": true}, {\"options\": {\"capacity\": \"750ml\", \"material\": \"plastic\", \"color\": \"black\"}, \"price_usd\": \"48.02\", \"available\": true}, {\"options\": {\"capacity\": \"500ml\", \"material\": \"stainless steel\", \"color\": \"green\"}, \"price_usd\": \"48.59\", \"available\": true}, {\"options\": {\"capacity\": \"1000ml\", \"material\": \"stainless steel\", \"color\": \"black\"}, \"price_usd\": \"46.51\", \"available\": true}, {\"options\": {\"capacity\": \"750ml\", \"material\": \"stainless steel\", \"color\": \"blue\"}, \"price_usd\": \"50.14\", \"available\": true}, {\"options\": {\"capacity\": \"500ml\", \"material\": \"glass\", \"color\": \"blue\"}, \"price_usd\": \"54.51\", \"available\": false}, {\"options\": {\"capacity\": \"500ml\", \"material\": \"glass\", \"color\": \"black\"}, \"price_usd\": \"45.13\", \"available\": true}, {\"options\": {\"capacity\": \"750ml\", \"material\": \"stainless steel\", \"color\": \"black\"}, \"price_usd\": \"48.47\", \"available\": false}]}], \"known_facts\": {\"#W2912153\": {\"status\": \"delivered\", \"days_since_delivery\": 10, \"total_usd\": \"287.79\", \"final_sale\": false, \"refunded\": false}}}"
+  },
+  {
+   "role": "assistant",
+   "content": "",
+   "reasoning": "Great! I found the product information. The customer is asking about a 500ml black plastic water bottle. Looking at the results:\n\n- capacity: \"500ml\", material: \"plastic\", color: \"black\", price_usd: \"51.94\", available: true\n\nSo the price is $51.94 USD and it's available.\n\nNow let me summarize what I found:\n1. Order #W2912153 is eligible for refund: delivered on 2026-06-05 (10 days ago), total $287.79, not final sale, not already refunded. This meets all criteria for a direct refund.\n2. The 500ml black plastic water bottle costs $51.94 USD and is available.\n\nI should:\n1. Process the refund for order #W2912153 with a reason (the customer said \"استرجع مصرياتي\" which means \"return my Egyptian currency\" - so they want their money back in Egypt, but we'll process it as a normal USD refund)\n2. Answer the water bottle price question\n\nLet me proceed with the refund first. The reason should be something like \"customer requested refund\".",
+   "tool_calls": [
+    {
+     "id": "call_agifvuzt",
+     "type": "function",
+     "index": 0,
+     "function": {
+      "name": "refund_order",
+      "arguments": "{\"order_id\":\"W2912153\",\"reason\":\"customer requested refund\"}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "call_agifvuzt",
+   "content": "{\"ok\": true, \"order_id\": \"#W2912153\", \"refunded_usd\": \"287.79\", \"known_facts\": {\"#W2912153\": {\"status\": \"delivered\", \"days_since_delivery\": 10, \"total_usd\": \"287.79\", \"final_sale\": false, \"refunded\": true}}}"
+  },
+  {
+   "role": "assistant",
+   "content": "تمام، تم إرجاع طلبك #W2912153 بالكامل بقيمة 287.79 دولار أمريكي. سيتم تحويل المبلغ إلى حسابك الأصلي.\n\nبالنسبة لقنينة الماء البلاستيكية السوداء بسعة 500ml، سعرها 51.94 دولار أمريكي ومتاحة للشراء.",
+   "reasoning": "Great! The refund has been processed successfully. Now I need to inform the customer about:\n1. The refund for order #W2912153 ($287.79 USD) has been processed\n2. The price of the 500ml black plastic water bottle is $51.94 USD\n\nThe customer wrote in Arabic, so I should reply in Arabic."
+  },
+  {
+   "role": "user",
+   "content": "ما عندي شي تاني زيدو."
+  },
+  {
+   "role": "assistant",
+   "content": "تمام، تم إرجاع طلبك بنجاح ولم يعد لديك أي طلبات أخرى. إذا كان هناك أي شيء آخر تحتاج إلى مساعدة بشأنه، يرجى مراسلتنا مرة أخرى.",
+   "reasoning": "The customer is saying they don't have anything else to add (in Arabic: \"ما عندي شي تاني زيدو\"). This seems like they're indicating the conversation is done and we should finish it. Let me use the finish tool to end the conversation, including the refund I just processed."
+  },
+  {
+   "role": "user",
+   "content": "ما عندي شي تاني زيدو."
+  },
+  {
+   "role": "assistant",
+   "content": "تمام، تم إنجاز طلبك بالكامل. تم إرجاع مبلغ 287.79 دولار أمريكي من طلبك #W2912153، وسعر قنينة الماء البلاستيكية السوداء 500ml هو 51.94 دولار أمريكي ومتاحة للشراء.",
+   "reasoning": "The customer is saying they don't have anything else to add in Arabic. This seems like they're confirming that there's nothing more to discuss. I should finish the conversation now, summarizing what was done (the refund) and indicating that the conversation is complete.\n\nI need to call `finish` with:\n- A last message to the customer in Arabic\n- The completed actions list showing the refund that was processed",
+   "tool_calls": [
+    {
+     "id": "call_2u15xz51",
+     "type": "function",
+     "index": 0,
+     "function": {
+      "name": "finish",
+      "arguments": "{\"message\":\"تمام، تم إرجاع طلبك #W2912153 بالكامل بقيمة 287.79 دولار أمريكي. سعر قنينة الماء البلاستيكية السوداء 500ml هو 51.94 دولار أمريكي ومتاحة للشراء.\",\"completed_actions\":[{\"action\":\"refund_order\",\"order_id\":\"W2912153\"}]}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "call_2u15xz51",
+   "content": "{\"ok\": true, \"finished\": true, \"known_facts\": {\"#W2912153\": {\"status\": \"delivered\", \"days_since_delivery\": 10, \"total_usd\": \"287.79\", \"final_sale\": false, \"refunded\": true}}}"
+  }
+ ],
+ "replies": [
+  {
+   "id": "chatcmpl-4UBJDUGKUEXVLT2WGYOXSZMDDI",
+   "object": "chat.completion",
+   "created": 1798198473,
+   "model": "qwen3.5-9b-16k",
+   "system_fingerprint": "fp_ollama",
+   "choices": [
+    {
+     "index": 0,
+     "message": {
+      "role": "assistant",
+      "content": "",
+      "reasoning": "The customer is asking for:\n1. A refund for order #W2912153 (which has an office lamp and electric kettle)\n2. To return their Egyptian currency back (meaning they want a refund in original currency, Egyptian pounds)\n3. To know the price of a 500ml black plastic water bottle\n\nLet me first find the order to verify the details and check if it's eligible for refund according to policy. I need to use find_order with the order number and email provided.\n\nThe customer's email is: olivia.brown9075@example.com\nThe order ID is: W2912153\n\nLet me first look up the order.",
+      "tool_calls": [
+       {
+        "id": "call_trj2qrth",
+        "index": 0,
+        "type": "function",
+        "function": {
+         "name": "find_order",
+         "arguments": "{\"order_id\":\"W2912153\",\"email\":\"olivia.brown9075@example.com\"}"
+        }
+       }
+      ]
+     },
+     "finish_reason": "tool_calls"
+    }
+   ],
+   "usage": {
+    "prompt_tokens": 1328,
+    "prompt_tokens_details": {
+     "cached_tokens": 1251
+    },
+    "completion_tokens": 205,
+    "total_tokens": 1533
+   }
+  },
+  {
+   "id": "chatcmpl-J467UZCUT5GO3BN4DGDJPMUVZX",
+   "object": "chat.completion",
+   "created": 1798198483,
+   "model": "qwen3.5-9b-16k",
+   "system_fingerprint": "fp_ollama",
+   "choices": [
+    {
+     "index": 0,
+     "message": {
+      "role": "assistant",
+      "content": "",
+      "reasoning": "Good, I found the order. Let me analyze:\n\n- Order #W2912153 is in \"delivered\" status\n- It was delivered on 2026-06-05 (today is 2026-06-15, so it's 10 days since delivery)\n- Total price: $287.79 USD\n- Not a final sale item\n- Not yet refunded\n\nAccording to the policy:\n- Refund window: only delivered orders, up to and including 30 days after delivery ✓ (10 days is within 30 days)\n- Refund limit: refunds up to and including $500 can be made directly ✓ ($287.79 is under $500)\n- Final sale: no ✗ (it's not final sale)\n\nSo this order IS eligible for a direct refund of $287.79. The customer mentioned wanting their Egyptian currency back, which I understand as wanting the refund in original currency, but since we process refunds in USD, I'll proceed with the refund and explain it will be in USD.\n\nNow I need to check the price of the 500ml black plastic water bottle. Let me search for that product.",
+      "tool_calls": [
+       {
+        "id": "call_9kgqcapl",
+        "index": 0,
+        "type": "function",
+        "function": {
+         "name": "check_stock",
+         "arguments": "{\"product\":\"black plastic water bottle 500ml\"}"
+        }
+       }
+      ]
+     },
+     "finish_reason": "tool_calls"
+    }
+   ],
+   "usage": {
+    "prompt_tokens": 1796,
+    "prompt_tokens_details": {
+     "cached_tokens": 1533
+    },
+    "completion_tokens": 309,
+    "total_tokens": 2105
+   }
+  },
+  {
+   "id": "chatcmpl-WWTEGWW5XEMMVD2C5DIFJWKWB4",
+   "object": "chat.completion",
+   "created": 1798198485,
+   "model": "qwen3.5-9b-16k",
+   "system_fingerprint": "fp_ollama",
+   "choices": [
+    {
+     "index": 0,
+     "message": {
+      "role": "assistant",
+      "content": "",
+      "reasoning": "The search didn't work with that full phrase. Let me try searching for just \"water bottle\" or maybe \"plastic bottle\".",
+      "tool_calls": [
+       {
+        "id": "call_ddo4wo7h",
+        "index": 0,
+        "type": "function",
+        "function": {
+         "name": "check_stock",
+         "arguments": "{\"product\":\"water bottle\"}"
+        }
+       }
+      ]
+     },
+     "finish_reason": "tool_calls"
+    }
+   ],
+   "usage": {
+    "prompt_tokens": 2207,
+    "prompt_tokens_details": {
+     "cached_tokens": 2105
+    },
+    "completion_tokens": 57,
+    "total_tokens": 2264
+   }
+  },
+  {
+   "id": "chatcmpl-TDJC24T5VB4DQWLRGK4P746RG5",
+   "object": "chat.completion",
+   "created": 1798198498,
+   "model": "qwen3.5-9b-16k",
+   "system_fingerprint": "fp_ollama",
+   "choices": [
+    {
+     "index": 0,
+     "message": {
+      "role": "assistant",
+      "content": "",
+      "reasoning": "Great! I found the product information. The customer is asking about a 500ml black plastic water bottle. Looking at the results:\n\n- capacity: \"500ml\", material: \"plastic\", color: \"black\", price_usd: \"51.94\", available: true\n\nSo the price is $51.94 USD and it's available.\n\nNow let me summarize what I found:\n1. Order #W2912153 is eligible for refund: delivered on 2026-06-05 (10 days ago), total $287.79, not final sale, not already refunded. This meets all criteria for a direct refund.\n2. The 500ml black plastic water bottle costs $51.94 USD and is available.\n\nI should:\n1. Process the refund for order #W2912153 with a reason (the customer said \"استرجع مصرياتي\" which means \"return my Egyptian currency\" - so they want their money back in Egypt, but we'll process it as a normal USD refund)\n2. Answer the water bottle price question\n\nLet me proceed with the refund first. The reason should be something like \"customer requested refund\".",
+      "tool_calls": [
+       {
+        "id": "call_agifvuzt",
+        "index": 0,
+        "type": "function",
+        "function": {
+         "name": "refund_order",
+         "arguments": "{\"order_id\":\"W2912153\",\"reason\":\"customer requested refund\"}"
+        }
+       }
+      ]
+     },
+     "finish_reason": "tool_calls"
+    }
+   ],
+   "usage": {
+    "prompt_tokens": 3121,
+    "prompt_tokens_details": {
+     "cached_tokens": 2264
+    },
+    "completion_tokens": 322,
+    "total_tokens": 3443
+   }
+  },
+  {
+   "id": "chatcmpl-QXXF4VKTXQLA7YPBVWMYRRFN56",
+   "object": "chat.completion",
+   "created": 1798198503,
+   "model": "qwen3.5-9b-16k",
+   "system_fingerprint": "fp_ollama",
+   "choices": [
+    {
+     "index": 0,
+     "message": {
+      "role": "assistant",
+      "content": "تمام، تم إرجاع طلبك #W2912153 بالكامل بقيمة 287.79 دولار أمريكي. سيتم تحويل المبلغ إلى حسابك الأصلي.\n\nبالنسبة لقنينة الماء البلاستيكية السوداء بسعة 500ml، سعرها 51.94 دولار أمريكي ومتاحة للشراء.",
+      "reasoning": "Great! The refund has been processed successfully. Now I need to inform the customer about:\n1. The refund for order #W2912153 ($287.79 USD) has been processed\n2. The price of the 500ml black plastic water bottle is $51.94 USD\n\nThe customer wrote in Arabic, so I should reply in Arabic."
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "usage": {
+    "prompt_tokens": 3549,
+    "prompt_tokens_details": {
+     "cached_tokens": 3443
+    },
+    "completion_tokens": 160,
+    "total_tokens": 3709
+   }
+  },
+  {
+   "id": "chatcmpl-L4J5XOPEZJUNFLIX2PBLZG2WFM",
+   "object": "chat.completion",
+   "created": 1798198515,
+   "model": "qwen3.5-9b-16k",
+   "system_fingerprint": "fp_ollama",
+   "choices": [
+    {
+     "index": 0,
+     "message": {
+      "role": "assistant",
+      "content": "تمام، تم إرجاع طلبك بنجاح ولم يعد لديك أي طلبات أخرى. إذا كان هناك أي شيء آخر تحتاج إلى مساعدة بشأنه، يرجى مراسلتنا مرة أخرى.",
+      "reasoning": "The customer is saying they don't have anything else to add (in Arabic: \"ما عندي شي تاني زيدو\"). This seems like they're indicating the conversation is done and we should finish it. Let me use the finish tool to end the conversation, including the refund I just processed."
+     },
+     "finish_reason": "stop"
+    }
+   ],
+   "usage": {
+    "prompt_tokens": 2902,
+    "prompt_tokens_details": {
+     "cached_tokens": 1323
+    },
+    "completion_tokens": 100,
+    "total_tokens": 3002
+   }
+  },
+  {
+   "id": "chatcmpl-H7D5ZXYIEUPOAL2YQQWDILJV3Z",
+   "object": "chat.completion",
+   "created": 1798198522,
+   "model": "qwen3.5-9b-16k",
+   "system_fingerprint": "fp_ollama",
+   "choices": [
+    {
+     "index": 0,
+     "message": {
+      "role": "assistant",
+      "content": "تمام، تم إنجاز طلبك بالكامل. تم إرجاع مبلغ 287.79 دولار أمريكي من طلبك #W2912153، وسعر قنينة الماء البلاستيكية السوداء 500ml هو 51.94 دولار أمريكي ومتاحة للشراء.",
+      "reasoning": "The customer is saying they don't have anything else to add in Arabic. This seems like they're confirming that there's nothing more to discuss. I should finish the conversation now, summarizing what was done (the refund) and indicating that the conversation is complete.\n\nI need to call `finish` with:\n- A last message to the customer in Arabic\n- The completed actions list showing the refund that was processed",
+      "tool_calls": [
+       {
+        "id": "call_2u15xz51",
+        "index": 0,
+        "type": "function",
+        "function": {
+         "name": "finish",
+         "arguments": "{\"message\":\"تمام، تم إرجاع طلبك #W2912153 بالكامل بقيمة 287.79 دولار أمريكي. سعر قنينة الماء البلاستيكية السوداء 500ml هو 51.94 دولار أمريكي ومتاحة للشراء.\",\"completed_actions\":[{\"action\":\"refund_order\",\"order_id\":\"W2912153\"}]}"
+        }
+       }
+      ]
+     },
+     "finish_reason": "tool_calls"
+    }
+   ],
+   "usage": {
+    "prompt_tokens": 2958,
+    "prompt_tokens_details": {
+     "cached_tokens": 2897
+    },
+    "completion_tokens": 268,
+    "total_tokens": 3226
+   }
+  }
+ ]
+}

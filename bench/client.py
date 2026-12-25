@@ -6,6 +6,10 @@ import urllib.error
 import urllib.request
 
 
+# Words in a provider's error that show it could not read the tool call the model wrote. The last two are Ollama's.
+BROKEN_CALL = ("tool call", "tool_use_failed", "XML syntax error", "expected element type")
+
+
 class ModelError(Exception):
     """The provider failed. This says nothing about how good the model is."""
 
@@ -40,7 +44,7 @@ class Client:
             text = error.read().decode(errors="replace")
             if self.api_key:
                 text = text.replace(self.api_key, "***")
-            its_own_fault = error.code in (400, 413, 422) or "tool call" in text or "tool_use_failed" in text
+            its_own_fault = error.code in (400, 413, 422) or any(words in text for words in BROKEN_CALL)
             raise (RejectedOutput if its_own_fault else ModelError)(f"HTTP {error.code}: {text[:500]}") from error
         except TimeoutError:
             raise

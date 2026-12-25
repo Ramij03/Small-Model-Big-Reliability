@@ -76,6 +76,8 @@ def test_a_slow_answer_is_a_timeout(server):
 @pytest.mark.parametrize("answer, kind", [
     ((400, "context too long"), RejectedOutput),
     ((500, "error parsing tool call: raw='{'"), RejectedOutput),
+    ((500, "XML syntax error on line 8: element <function> closed by </parameter>"), RejectedOutput),  # Ollama, Qwen
+    ((500, "expected element type <function> but have <tool>"), RejectedOutput),
     ((500, "out of memory"), ModelError),
     ((429, "slow down"), ModelError),
 ])
@@ -103,6 +105,7 @@ def test_the_key_is_not_sent_on_when_the_provider_redirects():
 
     class Elsewhere(BaseHTTPRequestHandler):
         def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
             self.send_response(302)
             self.send_header("Location", "/elsewhere")
             self.end_headers()

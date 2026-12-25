@@ -66,6 +66,8 @@ Items 1 to 4 were proposed by Claude on 2026-12-24. Rami raised no objection; co
 7. The store's customers, products and orders come from the tau2-bench retail data (MIT, synthetic). The policy, tools and tasks are our own.
 8. The full benchmark has **200 tasks**, not 50, for a smaller margin of error. Decided by Rami on 2026-12-25, after the first baseline result. The split between `dev` and `holdout`, and the number of repeats, are set when milestone 5 is planned.
 9. New customer messages come from published datasets where possible, not from Claude. Asked for by Rami on 2026-12-25. Candidates to check in milestone 5: the tau2-bench retail tasks and Bitext's customer support dataset, both in English. No Arabic or Arabizi support dataset was found in a first search.
+10. Layer 7 checks handovers instead of adding more, because the policy puts a refusal first. Approved by Rami on 2026-12-25.
+11. Layer 2 is not built, because none of the 491 baseline tool calls had broken JSON. Approved by Rami on 2026-12-25.
 
 Both models are fixed before any benchmark run and are not swapped after seeing results. Another model may be added as an extra comparison, and must be reported as one.
 
@@ -79,7 +81,7 @@ Both models are fixed before any benchmark run and are not swapped after seeing 
 | 1 | Store | The invented store, its policy and its actions work and can be tried without any model | complete | [plan](../plans/small-model-big-reliability-m1.plan.md) |
 | 2 | Tasks and grader | 20 tasks, about 8 in Arabic or Arabizi reviewed by Rami, with a grader proven on known passes and failures | complete | [plan](../plans/small-model-big-reliability-m2.plan.md) |
 | 3 | Baseline | A measured "before" number for the small model, with its most common failures | complete | [plan](../plans/small-model-big-reliability-m3.plan.md) |
-| 4 | Reliability layers | Each of the seven layers has a stated target failure and a measured effect | pending | — |
+| 4 | Reliability layers | Each of the seven layers has a stated target failure and a measured effect | complete | [plan](../plans/small-model-big-reliability-m4.plan.md) |
 | 5 | Full benchmark | 200 tasks, ablation, large-model comparison and one holdout run answer the main question | pending | — |
 | 6 | Demo | Anyone can watch recorded runs of layer 0 beside the full system on a public page, at no cost | pending | — |
 | 7 | Write-up | A stranger can read the question, results, failures and limits, and reproduce a small run | pending | — |
