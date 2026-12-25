@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 from statistics import mean, median
 
 RESAMPLES = 10_000
+MARGIN = 0.10  # "matches the large model" means at most this far below it. Fixed before any run
 
 
 def summarize(runs, trials):
@@ -89,16 +90,22 @@ def compare(config_before, before, config_after, after):
     names = sorted({run["task"] for run in sides[0]})
     if names != sorted({run["task"] for run in sides[1]}):
         raise SystemExit("Both versions need the same tasks.")
+    two_models = config_before["model"] != config_after["model"]
+    if two_models and any(config_before[key] != config_after[key] for key in ("split", "fingerprint")):
+        raise SystemExit("Two models can only be compared on the same code and tasks.")
     scores = [_task_scores(sorted(runs, key=lambda run: run["task"])) for runs in sides]
     changes = [b - a for a, b in zip(*scores)]
     low, high = _interval(changes)
     finished = [len(side) for side in sides]
     expected = [len(config["tasks"]) * config["trials"] for config in (config_before, config_after)]
     short = [f"{done} of {all_}" for done, all_ in zip(finished, expected) if done < all_]
+    titles = [f"{config['model'] + ', ' if two_models else ''}layers {config['layers'] or 'none'}" for config in (config_before, config_after)]
+    final = two_models and config_after["split"] == "holdout"
     lines = [
         *([f"**INCOMPLETE: {', '.join(short)} runs. Do not use these numbers.**", ""] if short else []),
-        f"# Layers {config_before['layers'] or 'none'} and layers {config_after['layers'] or 'none'}",
+        f"# Before: {titles[0]}. After: {titles[1]}",
         "",
+        *([f"**Answer: {_answer(low, high)}.** Is the second at most {MARGIN * 100:.0f} points below the first?", ""] if final and not short else []),
         f"Success: {mean(scores[0]):.0%} before, {mean(scores[1]):.0%} after. "
         f"Change: {mean(changes) * 100:+.0f} points (95% interval {low * 100:+.0f} to {high * 100:+.0f}).",
         "",
@@ -115,6 +122,12 @@ def compare(config_before, before, config_after, after):
     lines += [f"| (median model calls) | {medians[0]['model_calls']:g} | {medians[1]['model_calls']:g} |"]
     lines += [f"| (median seconds) | {medians[0]['seconds']:.0f} | {medians[1]['seconds']:.0f} |"]
     return "\n".join(lines) + "\n" + _blocked(sides[1])
+
+
+def _answer(low, high):
+    if low >= -MARGIN:
+        return "yes"
+    return "no" if high < -MARGIN else "can't tell"
 
 
 def _blocked(runs):

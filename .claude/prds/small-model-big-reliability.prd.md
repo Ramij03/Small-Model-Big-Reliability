@@ -27,7 +27,7 @@ A "no" or "can't tell" is a valid result and gets published the same way.
 |---|---|---|
 | Gap to the large model (primary) | At most 10 points; report yes, no or can't tell | Success rates on the same tasks, with a confidence interval on the gap |
 | Improvement over the baseline | TBD — reported, not targeted | Full system compared with layer 0 |
-| Tasks passed 5 out of 5 times | TBD — needs validation via baseline run | 5 fresh runs per task |
+| Tasks passed 5 out of 5 times | Reported for milestones 3 and 4 only | 5 fresh runs per task. The full benchmark tries each task once |
 | False "done" claims | TBD — needs validation via baseline run | Claims in `finish` compared with the action log |
 | Policy violations and forbidden writes | TBD — needs validation via baseline run | Action log compared with the task definition |
 | Wrong escalations | TBD — needs validation via baseline run | Escalations compared with the task definition |
@@ -68,6 +68,9 @@ Items 1 to 4 were proposed by Claude on 2026-12-24. Rami raised no objection; co
 9. New customer messages come from published datasets where possible, not from Claude. Asked for by Rami on 2026-12-25. Candidates to check in milestone 5: the tau2-bench retail tasks and Bitext's customer support dataset, both in English. No Arabic or Arabizi support dataset was found in a first search.
 10. Layer 7 checks handovers instead of adding more, because the policy puts a refusal first. Approved by Rami on 2026-12-25.
 11. Layer 2 is not built, because none of the 491 baseline tool calls had broken JSON. Approved by Rami on 2026-12-25.
+12. The large model is **Nemotron 3 Ultra** (561B parameters, open) on NVIDIA's free API, replacing gpt-oss-120b in item 6. It was changed before any large-model result existed. Approved by Rami on 2026-12-25.
+13. Nemotron 3 Ultra runs through Vercel's AI Gateway instead of NVIDIA's API, paid from Vercel's free monthly credit. Vercel asks for a payment card before it gives the free credit, the one exception to the "no card" rule. The money spent stays $0.
+13. 150 of the 200 tasks are hidden, each task is tried once, and 20% are in Arabic or Arabizi. There is no new ablation: milestone 4's numbers stay as the evidence for each layer. Approved by Rami on 2026-12-25.
 
 Both models are fixed before any benchmark run and are not swapped after seeing results. Another model may be added as an extra comparison, and must be reported as one.
 
@@ -82,20 +85,20 @@ Both models are fixed before any benchmark run and are not swapped after seeing 
 | 2 | Tasks and grader | 20 tasks, about 8 in Arabic or Arabizi reviewed by Rami, with a grader proven on known passes and failures | complete | [plan](../plans/small-model-big-reliability-m2.plan.md) |
 | 3 | Baseline | A measured "before" number for the small model, with its most common failures | complete | [plan](../plans/small-model-big-reliability-m3.plan.md) |
 | 4 | Reliability layers | Each of the seven layers has a stated target failure and a measured effect | complete | [plan](../plans/small-model-big-reliability-m4.plan.md) |
-| 5 | Full benchmark | 200 tasks, ablation, large-model comparison and one holdout run answer the main question | pending | — |
+| 5 | Full benchmark | 200 tasks, ablation, large-model comparison and one holdout run answer the main question | in-progress | [plan](../plans/small-model-big-reliability-m5.plan.md) |
 | 6 | Demo | Anyone can watch recorded runs of layer 0 beside the full system on a public page, at no cost | pending | — |
 | 7 | Write-up | A stranger can read the question, results, failures and limits, and reproduce a small run | pending | — |
 
 After milestone 3: above 90% success, make the tasks harder. Below 10%, look for bugs before adding layers.
 
 ## Open Questions
-- [ ] Do Groq's free limits cover the large-model runs? Its limits page listed 100 requests and 200,000 tokens a day for gpt-oss-120b on 2026-12-24, and is unclear about which plan that is. At a guessed 6 requests per task, 50 tasks run 5 times need about 1,500 requests, or 15 days. Holdout alone (about 15 tasks) needs about 5 days. With 200 tasks it needs more still. Check the account, then decide the number of runs before milestone 5.
-- [ ] Do Kaggle's free GPU limits cover the small-model runs? Not checked. Answer before milestone 3.
-- [ ] Does gpt-oss-120b handle Arabic and Arabizi well enough to be a fair comparison? Not tested.
+- [x] Do free limits cover the large-model runs? Not Groq's: 100 requests a day would take a week. NVIDIA's free API allows up to 40 requests a minute for most models (both checked 2026-12-25).
+- [x] Do Kaggle's free GPU limits cover the small-model runs? About 30 hours a week, so nearly. Not needed: the laptop is used, and Kaggle is the backup (checked 2026-12-25).
+- [ ] Does Nemotron 3 Ultra handle Arabic and Arabizi well enough to be a fair comparison? Not tested.
 - [ ] Does the small model run fast enough on the 16 GB laptop for daily work?
 - [ ] Is a 4-bit model still fair to call the "9B model" in the headline? State it either way.
 - [x] Are 50 tasks enough? No. At a 70% score the margin is about 13 points with 50 tasks and 6 with 200, so Rami chose 200.
-- [ ] How are 200 tasks split and repeated so that the runs fit the laptop and the large model's free limit?
+- [x] How are 200 tasks split and repeated? 50 for building, 150 hidden, one try each. Approved by Rami on 2026-12-25.
 
 ## Risks
 

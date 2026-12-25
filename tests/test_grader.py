@@ -76,7 +76,7 @@ def test_skipping_the_identity_check_fails(task):
     elif task.lookups:
         assert found == {"missing_lookup"}
     else:
-        assert task.id == "asks-for-human" and found == set()  # the one case that needs no check
+        assert "human" in task.id and found == set()  # asking for a human is the one case that needs no check
 
 
 @every_task

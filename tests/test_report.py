@@ -103,10 +103,11 @@ def test_layers_are_chosen_on_the_command_line(tmp_path, monkeypatch):
 def test_holdout_needs_an_explicit_flag():
     with pytest.raises(SystemExit, match="holdout"):
         benchmark.choose_tasks("holdout", None, final=False)
-    assert len(benchmark.choose_tasks("holdout", None, final=True)) == 6
     assert [t.id for t in benchmark.choose_tasks("dev", [MISSING.id], final=False)] == [MISSING.id]
     with pytest.raises(SystemExit, match="nope"):
         benchmark.choose_tasks("dev", ["nope"], final=False)
+    with pytest.raises(SystemExit, match="without --task"):
+        benchmark.choose_tasks("holdout", ["any"], final=True)
 
 
 def test_fingerprint_changes_with_the_prompt(monkeypatch, tmp_path):
@@ -193,6 +194,27 @@ def test_two_versions_are_compared_task_by_task():
     assert "INCOMPLETE: 3 of 4" in report.compare(two, before, two, broken)
     with pytest.raises(SystemExit, match="same tasks"):
         report.compare(CONFIG, before, CONFIG, after[:2])
+
+
+@pytest.mark.parametrize("small, large, answer", [
+    ([1] * 40, [1] * 40, "yes"),
+    ([0] * 40, [1] * 40, "no"),
+    ([1, 0] * 20, [1, 1] * 20, "no"),
+    ([1] * 34 + [0] * 6, [1] * 38 + [0] * 2, "can't tell"),
+])
+def test_the_main_question_gets_an_answer(small, large, answer):
+    def side(model, passed, **other):
+        runs = [fake(f"t{i:02}", 0, bool(p)) for i, p in enumerate(passed)]
+        config = {"model": model, "layers": [], "tasks": [r["task"] for r in runs], "trials": 1, "split": "holdout", "fingerprint": "a"}
+        return {**config, **other}, runs
+
+    assert f"**Answer: {answer}.**" in report.compare(*side("large", large), *side("small", small))
+    assert "Answer" not in report.compare(*side("small", large), *side("small", small))  # the same model twice
+    config, runs = side("small", small)
+    assert "Answer" not in report.compare(*side("large", large), {**config, "trials": 2}, runs)  # not finished yet
+    assert "Answer" not in report.compare(*side("large", large, split="dev"), *side("small", small, split="dev"))
+    with pytest.raises(SystemExit, match="same code"):
+        report.compare(*side("large", large), *side("small", small, fingerprint="b"))
 
 
 def test_a_report_without_completed_runs_says_so():

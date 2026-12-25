@@ -24,7 +24,12 @@ def fingerprint(split):
 def choose_tasks(split, only, final):
     if split == "holdout" and not final:
         raise SystemExit("The holdout tasks are run once, at the end of the project. Add --final if this is that run.")
+    if split == "holdout" and only:
+        raise SystemExit("The holdout runs once, with all of them. Run it without --task.")
     chosen = tasks.load(split)
+    waiting = len(tasks.load(split, include_unreviewed=True)) - len(chosen)
+    if split == "holdout" and waiting:
+        raise SystemExit(f"{waiting} task{'s' if waiting > 1 else ''} still need Rami's review. The holdout runs once, with all of them.")
     unknown = set(only or []) - {task.id for task in chosen}
     if unknown:
         raise SystemExit(f"Unknown tasks: {', '.join(sorted(unknown))}")

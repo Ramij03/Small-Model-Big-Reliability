@@ -69,10 +69,12 @@ def main():
         base_url, name = os.environ["MODEL_BASE_URL"], os.environ["MODEL_NAME"]
         if "?" in base_url or "@" in base_url:
             raise SystemExit("MODEL_BASE_URL is saved with the results. Put the key in MODEL_API_KEY instead.")
+        stall = int(os.environ.get("MODEL_STALL_SECONDS") or 0) or None
         config = {
             "model": name,
             "base_url": base_url,
             "settings": settings,
+            **({"stall_seconds": stall} if stall else {}),
             "hardware": os.environ.get("HARDWARE", "not stated"),
             "provider": ollama_version(base_url, name),
             "split": options.split,
@@ -81,7 +83,7 @@ def main():
             "layers": options.layers,
             "fingerprint": benchmark.fingerprint(options.split),
         }
-        client = Client(base_url, name, os.environ.get("MODEL_API_KEY", ""), settings)
+        client = Client(base_url, name, os.environ.get("MODEL_API_KEY", ""), settings, stall)
         benchmark.run_all(folder, config, client, chosen, options.trials)
     elif options.command == "report":
         text = report.render(benchmark.load_config(folder), benchmark.load(folder))

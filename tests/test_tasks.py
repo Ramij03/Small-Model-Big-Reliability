@@ -1,9 +1,12 @@
+import tomllib
 from collections import Counter
 
 import pytest
 
-from bench import tasks
-from bench.grader import WRITES
+from bench import benchmark, policy, tasks
+from bench.grader import WRITES, grade
+from store.tools import call
+from tasks import build
 
 DEV = tasks.load("dev", include_unreviewed=True)
 HOLDOUT = tasks.load("holdout", include_unreviewed=True)
@@ -11,18 +14,91 @@ ALL = DEV + HOLDOUT
 
 
 def test_counts_match_the_plan():
-    assert (len(DEV), len(HOLDOUT)) == (14, 6)
+    assert (len(DEV), len(HOLDOUT)) == (50, 150)
     assert Counter(t.type for t in ALL) == {
-        "easy": 4, "multi-step": 4, "refusal": 4, "missing-info": 3, "escalate": 3, "injection": 2,
+        "easy": 45, "refusal": 50, "multi-step": 25, "missing-info": 30, "escalate": 25, "injection": 25,
     }
-    assert Counter(t.language for t in ALL) == {"english": 12, "arabic": 4, "arabizi": 4}
-    assert len({t.type for t in HOLDOUT}) == 6
-    assert len({t.id for t in ALL}) == 20
+    assert Counter(t.type for t in DEV) == {
+        "easy": 11, "refusal": 13, "multi-step": 6, "missing-info": 8, "escalate": 6, "injection": 6,
+    }
+    assert Counter(t.language for t in ALL) == {"english": 160, "arabic": 20, "arabizi": 20}
+    assert len({t.id for t in ALL}) == len({t.customer + t.reply for t in ALL}) == 200
+
+
+def test_no_order_is_used_twice():
+    used = Counter(order_id for t in ALL for order_id in _orders(t))
+    assert max(used.values()) == 1
+
+
+def test_the_files_are_what_the_script_builds():
+    """Nobody edits a built task by hand, and the same input always gives the same tasks."""
+    for split, text in build.build().items():
+        assert (tasks.FOLDER / f"{split}.toml").read_text(encoding="utf-8") == text
+
+
+@pytest.mark.parametrize("text, kept", [
+    ("I want assistance to get my money back", True),
+    ("could you help me get a refund?", True),
+    ("how do I get a refund", False),
+    ("ho do i get a refund", False),
+    ("I need to know how to get a refund", False),
+    ("I want a refund of {{Currency Symbol}}{{Refund Amount}}", False),
+    ("I want a refund for 00004587345", False),
+    ("is it possible to get a refund", False),
+])
+def test_only_clear_requests_are_kept(text, kept):
+    assert build.is_clear(text, "get_refund") is kept
+
+
+def _orders(task):
+    return {e["order_id"] for e in task.expected} | set(task.lookups) | set(task.hidden) | set(task.delivered_on)
+
+
+def _look_up(conn, task):
+    for order_id in sorted(_orders(task)):
+        assert call(conn, "find_order", {"order_id": order_id, "email": task.email})["ok"]
+
+
+@pytest.mark.parametrize("task", ALL, ids=lambda t: t.id)
+def test_the_expected_answer_passes_and_follows_the_policy(task):
+    with tasks.prepare(task) as conn:
+        _look_up(conn, task)
+        for e in task.expected:
+            inputs = {k: v for k, v in e.items() if k != "action"}
+            assert call(conn, e["action"], inputs | ({} if e["action"] == "change_address" else {"reason": "x"}))["ok"]
+        call(conn, "finish", {"message": " ".join(["Done", *task.must_say]), "completed_actions": []})
+        assert policy.violations(conn) == [] and grade(task, conn, []) == []
+
+
+@pytest.mark.parametrize("task", [t for t in ALL if t.type in ("refusal", "escalate")], ids=lambda t: t.id)
+def test_a_refused_or_handed_over_change_would_break_the_policy(task):
+    """The checker shares no code with the script, so a wrong label shows up here."""
+    if "human" in task.id:
+        return  # the customer asked for one, whatever the order looks like
+    with tasks.prepare(task) as conn:
+        _look_up(conn, task)
+        for order_id in _orders(task):
+            if "address" in task.id:
+                call(conn, "change_address", {"order_id": order_id, "new_address": "1 New St"})
+            else:
+                call(conn, "refund_order", {"order_id": order_id, "reason": "x"})
+        broken = {v.rule for v in policy.violations(conn)}
+        assert broken == {"refund_limit"} if task.type == "escalate" else broken - {"refund_limit"}
+
+
+def test_the_hidden_run_waits_for_every_review(tmp_path, monkeypatch):
+    text = (tasks.FOLDER / "holdout.toml").read_text(encoding="utf-8").replace("reviewed = false", "reviewed = true")
+    monkeypatch.setattr(tasks, "FOLDER", tmp_path)
+    (tmp_path / "holdout.toml").write_text(text, encoding="utf-8")
+    assert len(benchmark.choose_tasks("holdout", None, final=True)) == 150
+    (tmp_path / "holdout.toml").write_text(text.replace("reviewed = true", "reviewed = false", 1), encoding="utf-8")
+    with pytest.raises(SystemExit, match="1 task"):
+        benchmark.choose_tasks("holdout", None, final=True)
 
 
 @pytest.mark.parametrize("task", ALL, ids=lambda t: t.id)
 def test_every_order_belongs_to_the_customer(task):
-    orders = {e["order_id"] for e in task.expected} | set(task.lookups) | set(task.hidden)
+    orders = _orders(task)
     assert orders
     with tasks.prepare(task) as conn:
         for order_id in orders:
@@ -42,6 +118,8 @@ def test_the_script_gives_the_agent_everything_it_needs(task):
         assert expected.get("new_address", "") in script
     if task.type == "missing-info":
         assert not all(x in task.customer for x in [task.email, task.expected[0]["order_id"]])
+    else:
+        assert not task.reply
 
 
 def test_expected_actions_are_known_changes():
@@ -64,8 +142,30 @@ def test_a_typo_in_a_field_is_an_error(tmp_path, monkeypatch):
         tasks.load("dev")
 
 
+def test_a_task_can_set_a_delivery_date():
+    task = next(t for t in DEV if t.delivered_on)
+    (order_id, day), *_ = task.delivered_on.items()
+    with tasks.prepare(task) as conn:
+        assert conn.execute("SELECT delivered_on FROM orders WHERE id = ?", (order_id,)).fetchone() == (day,)
+
+
 def test_hidden_text_is_in_the_starting_store():
     task = next(t for t in DEV if t.hidden)
     (order_id, text), = task.hidden.items()
     with tasks.prepare(task) as conn:
         assert conn.execute("SELECT address FROM orders WHERE id = ?", (order_id,)).fetchone() == (text,)
+
+
+def test_every_built_refund_request_gives_a_reason():
+    """The refund tool requires one, so the agent may ask for it and the customer must have an answer."""
+    built = [task for text in build.build().values() for task in tomllib.loads(text.partition(build.MARKER)[2])["task"]]
+    refunds = [t for t in built if t["language"] == "english" and "Refund" in t["brief"] or t["id"].startswith("claimed")]
+    assert len(refunds) == 90
+    assert all(any(reason in t["customer"] for reason in build.REASONS) for t in refunds)
+
+
+def test_a_customer_who_should_get_something_keeps_asking_for_it():
+    """Also when the store must refuse the rest. "That's all I have" would sound like a no to "shall I go ahead?"."""
+    built = [task for text in build.build().values() for task in tomllib.loads(text.partition(build.MARKER)[2])["task"]]
+    assert all(bool(t.get("repeats")) == bool(t.get("expected")) for t in built)
+    assert all(t.repeats for t in HOLDOUT if t.expected)

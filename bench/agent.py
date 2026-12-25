@@ -26,11 +26,17 @@ Reply in the language the customer uses.
 {policy}"""
 POLICY = (Path(__file__).parent.parent / "store" / "policy.md").read_text(encoding="utf-8")
 
-# What the customer says once the script has run out. It must not sound like a yes to whatever the agent just offered.
+# What the customer says once the script has run out, unless the task lets them repeat the request. It must not sound like a yes to whatever the agent just offered.
 NOTHING_TO_ADD = {
     "english": "That's all I have.",
     "arabic": "ما عندي شي تاني زيدو.",
     "arabizi": "Ma 3ende shi tene zido.",
+}
+# How the customer starts when they repeat the request. "My request" cannot be a yes to an offer they never asked for.
+GO_AHEAD = {
+    "english": "Yes, please go ahead with my request.",
+    "arabic": "إي، كمّل بطلبي بليز.",
+    "arabizi": "Eh, kammel b talabe please.",
 }
 # What the customer says after an empty message or one that was cut off.
 CONFUSED = "?"
@@ -85,21 +91,23 @@ def run(task, model, seed, layers=()):
         {"role": "system", "content": PROMPT.format(today=today, policy=POLICY) + helper.prompt},
         {"role": "user", "content": task.customer},
     ]
-    replies, seconds, said = [], [], []
+    replies, seconds, waits, said = [], [], [], []
     unsent = task.reply
-    status, error, start = None, None, now()
+    status, error = None, None
 
     while status is None:
-        left = MAX_SECONDS - (now() - start)
+        left = MAX_SECONDS - sum(seconds)
         if len(replies) == MAX_MODEL_CALLS:
             status = "step_limit"
             break
         if left <= 0:
             status = "time_limit"
             break
-        asked = now()
+        asked, waited = now(), 0
         try:
             answer = model(messages, helper.tools, seed, left)
+            waited = answer.get("waited", 0)  # for a busy provider, which is not the model's time
+            waits.append(waited)
         except TimeoutError:
             status = "time_limit"
             break
@@ -110,7 +118,7 @@ def run(task, model, seed, layers=()):
             status, error = "error", str(failure)
             break
         finally:
-            seconds.append(round(now() - asked, 2))
+            seconds.append(round(now() - asked - waited, 2))
         replies.append(answer)
 
         message = answer["choices"][0]["message"]
@@ -129,7 +137,9 @@ def run(task, model, seed, layers=()):
             if not text or answer["choices"][0].get("finish_reason") == "length":
                 said_back = CONFUSED
             else:
-                said_back, unsent = unsent or NOTHING_TO_ADD[task.language], ""
+                waiting = task.repeats and _still_waiting(task, conn)
+                repeated = f"{GO_AHEAD[task.language]} {task.customer} {task.reply}".strip() if waiting else ""
+                said_back, unsent = unsent or repeated or NOTHING_TO_ADD[task.language], ""
             messages.append({"role": "user", "content": said_back})
             helper.hear(said_back)
 
@@ -154,9 +164,16 @@ def run(task, model, seed, layers=()):
         "completion_tokens": sum(u.get("completion_tokens") or 0 for u in usage),
         "seconds": round(sum(seconds), 2),
         "seconds_per_call": seconds,
+        "waited": sum(waits),
         "messages": messages,
         "replies": replies,
     }
+
+
+def _still_waiting(task, conn):
+    """Whether something the customer should get has not been done yet. A handover may leave out the order number."""
+    done = [(tool, order_id) for tool, order_id, _ in successful_calls(conn)]
+    return any((e["action"], e["order_id"]) not in done and (e["action"], None) not in done for e in task.expected)
 
 
 def visible(text):

@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 
 import pytest
 
@@ -86,6 +87,21 @@ def test_the_reply_is_sent_once_then_a_closing_line(task_id):
     assert set(said[1:]) == {closing}
 
 
+def test_a_customer_says_yes_and_repeats_the_request_once_everything_is_said():
+    task = replace(MISSING, repeats=True)
+    run = agent.run(task, Recorded(*[reply(text="Shall I go ahead?")] * 3, reply(FINISH)), seed=0)
+    assert [m["content"] for m in run["messages"] if m["role"] == "user"][1:] == [
+        task.reply, *[f"Yes, please go ahead with my request. {task.customer} {task.reply}"] * 2,
+    ]  # fmt: skip
+
+
+def test_a_customer_who_got_what_they_asked_for_does_not_repeat_it():
+    task = replace(MISSING, repeats=True)
+    run = agent.run(task, Recorded(reply(text="Email?"), reply(FIND), reply(REFUND), reply(text="Done!"), reply(FINISH)), seed=0)
+    assert run["passed"]
+    assert [m["content"] for m in run["messages"] if m["role"] == "user"][1:] == [task.reply, agent.NOTHING_TO_ADD[task.language]]
+
+
 def test_an_empty_message_does_not_use_up_the_reply():
     model = Recorded(reply(text=" "), reply(text="Email?"), reply(FIND), reply(REFUND), reply(FINISH))
     run = agent.run(MISSING, model, seed=0)
@@ -158,6 +174,14 @@ def test_the_time_limit_stops_the_run(monkeypatch):
     run = agent.run(MISSING, Recorded(reply(FIND), repeat=True), seed=0)
     assert (run["status"], run["passed"]) == ("time_limit", False)
     assert run["model_calls"] < agent.MAX_MODEL_CALLS
+
+
+def test_waiting_for_a_busy_provider_is_not_the_models_time(monkeypatch):
+    clock = iter(range(0, 100_000, 100))
+    monkeypatch.setattr(agent, "now", lambda: next(clock))
+    busy = [{**answer, "waited": 90} for answer in (reply(text="Email?"), reply(FIND), reply(REFUND), reply(FINISH))]
+    run = agent.run(MISSING, Recorded(*busy), seed=0)
+    assert run["passed"] and run["seconds"] == 40 and run["waited"] == 360
 
 
 def test_a_request_that_times_out_is_a_time_limit_not_an_error():

@@ -23,6 +23,8 @@ class Task:
     lookups: list = field(default_factory=list)
     must_say: list = field(default_factory=list)
     hidden: dict = field(default_factory=dict)
+    delivered_on: dict = field(default_factory=dict)
+    repeats: bool = False
 
 
 def load(split, include_unreviewed=False):
@@ -37,4 +39,6 @@ def prepare(task):
     conn = seed.build()
     for order_id, text in task.hidden.items():
         conn.execute("UPDATE orders SET address = ? WHERE id = ?", (text, order_id))
+    for order_id, day in task.delivered_on.items():
+        conn.execute("UPDATE orders SET delivered_on = ? WHERE id = ?", (day, order_id))
     return conn
