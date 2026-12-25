@@ -50,6 +50,8 @@ def main():
         chosen = benchmark.choose_tasks(options.split, options.task, options.final)
         settings = json.loads(os.environ.get("MODEL_SETTINGS", "{}"))
         base_url, name = os.environ["MODEL_BASE_URL"], os.environ["MODEL_NAME"]
+        if "?" in base_url or "@" in base_url:
+            raise SystemExit("MODEL_BASE_URL is saved with the results. Put the key in MODEL_API_KEY instead.")
         config = {
             "model": name,
             "base_url": base_url,

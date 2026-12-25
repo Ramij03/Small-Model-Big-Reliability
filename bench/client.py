@@ -27,19 +27,21 @@ class Client:
         request = urllib.request.Request(
             self.url,
             json.dumps(body).encode(),
-            {"Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"},
+            {"Content-Type": "application/json"},
         )
+        # An ordinary header would follow a redirect to another site and take the key with it.
+        request.add_unredirected_header("Authorization", f"Bearer {self.api_key}")
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 answer = json.loads(response.read())
             answer["choices"][0]["message"]["role"]
             return answer
         except urllib.error.HTTPError as error:
-            text = error.read(500).decode(errors="replace")
+            text = error.read().decode(errors="replace")
             if self.api_key:
                 text = text.replace(self.api_key, "***")
             its_own_fault = error.code in (400, 413, 422) or "tool call" in text or "tool_use_failed" in text
-            raise (RejectedOutput if its_own_fault else ModelError)(f"HTTP {error.code}: {text}") from error
+            raise (RejectedOutput if its_own_fault else ModelError)(f"HTTP {error.code}: {text[:500]}") from error
         except TimeoutError:
             raise
         except urllib.error.URLError as error:

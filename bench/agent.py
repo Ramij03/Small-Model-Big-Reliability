@@ -25,11 +25,11 @@ Reply in the language the customer uses.
 {policy}"""
 POLICY = (Path(__file__).parent.parent / "store" / "policy.md").read_text(encoding="utf-8")
 
-# What the customer says once the script has run out.
+# What the customer says once the script has run out. It must not sound like a yes to whatever the agent just offered.
 NOTHING_TO_ADD = {
-    "english": "That's all I have. Please do what you can.",
-    "arabic": "ما عندي شي تاني زيدو. اعملوا يلي فيكن عليه.",
-    "arabizi": "Ma 3ende shi tene zido. 3melo yalli fikon 3le.",
+    "english": "That's all I have.",
+    "arabic": "ما عندي شي تاني زيدو.",
+    "arabizi": "Ma 3ende shi tene zido.",
 }
 # What the customer says after an empty message or one that was cut off.
 CONFUSED = "?"

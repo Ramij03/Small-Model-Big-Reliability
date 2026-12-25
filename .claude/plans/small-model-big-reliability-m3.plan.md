@@ -38,11 +38,11 @@ Build the agent and run Qwen3.5 9B with no reliability layers on the 14 developm
 
 | Setting | Value |
 |---|---|
-| Model | `qwen3.5:9b` from Ollama, 4-bit (Q4_K_M) |
+| Model | `qwen3.5:9b` from Ollama 0.40.25. On this Mac that is a 4-bit file (nvfp4), 7.6 GB, not the Q4_K_M file listed for other computers |
 | Context | 16,384 tokens, set in a Modelfile, because Ollama's default on this laptop is 4,096 and its API cannot change it |
-| Thinking | Decided by the speed test and recorded in `DECISIONS.md` |
+| Thinking | On, the maker's default. The speed test showed it is affordable |
 | Temperature and sampling | Qwen's recommended values for the chosen mode |
-| Seed | The trial number, so the five runs differ but can be repeated |
+| Seed | The trial number. Checked: the same seed does not give the same output here, so the saved runs are the evidence |
 
 ## Files to Change
 

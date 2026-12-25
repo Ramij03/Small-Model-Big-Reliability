@@ -96,3 +96,35 @@ def test_a_broken_connection_is_a_model_error(monkeypatch):
     monkeypatch.setattr(urllib.request, "urlopen", broken)
     with pytest.raises(ModelError):
         Client("http://x/v1", "m", "", {})([], [], seed=0, timeout=5)
+
+
+def test_the_key_is_not_sent_on_when_the_provider_redirects():
+    seen = []
+
+    class Elsewhere(BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.send_response(302)
+            self.send_header("Location", "/elsewhere")
+            self.end_headers()
+
+        def do_GET(self):
+            seen.append(dict(self.headers))
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(GOOD.encode())
+
+        def log_message(self, *_):
+            pass
+
+    http = HTTPServer(("127.0.0.1", 0), Elsewhere)
+    threading.Thread(target=http.serve_forever, daemon=True).start()
+    Client(f"http://127.0.0.1:{http.server_port}/v1", "m", "secret", {})([], [], seed=0, timeout=5)
+    http.shutdown()
+    assert len(seen) == 1 and "secret" not in str(seen)
+
+
+def test_a_key_cut_in_half_by_a_long_error_is_still_hidden(server):
+    server.answer = (401, "x" * 495 + "secretkey")
+    with pytest.raises(ModelError) as error:
+        Client(server.url, "m", "secretkey", {})([], [], seed=0, timeout=5)
+    assert "secre" not in str(error.value)

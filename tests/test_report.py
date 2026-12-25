@@ -73,6 +73,18 @@ def test_the_command_records_what_was_run(tmp_path, monkeypatch):
     assert not any("secret" in p.read_text() for p in (tmp_path / "x").iterdir())
 
 
+def test_an_address_that_could_hold_a_key_is_refused(tmp_path, monkeypatch):
+    from bench import __main__ as command
+
+    monkeypatch.setenv("MODEL_NAME", "m")
+    monkeypatch.setattr("sys.argv", ["bench", "--out", str(tmp_path), "run", "x", "--task", MISSING.id])
+    for address in ("http://127.0.0.1:9/v1?api_key=secret", "http://me:secret@127.0.0.1:9/v1"):
+        monkeypatch.setenv("MODEL_BASE_URL", address)
+        with pytest.raises(SystemExit, match="MODEL_API_KEY"):
+            command.main()
+    assert not (tmp_path / "x").exists()
+
+
 def test_holdout_needs_an_explicit_flag():
     with pytest.raises(SystemExit, match="holdout"):
         benchmark.choose_tasks("holdout", None, final=False)

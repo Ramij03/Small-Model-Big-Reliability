@@ -64,6 +64,8 @@ Items 1 to 4 were proposed by Claude on 2026-12-24. Rami raised no objection; co
 5. The small model is **Qwen3.5 9B**, replacing Qwen3 8B. It is newer, Apache 2.0, and has the strongest published tool-use scores found at its size. Those scores come from its maker.
 6. The large model is **gpt-oss-120b** on Groq. It is open and about 13 times larger by name. It is from 2025, so the write-up says "this large model", never "the best large model".
 7. The store's customers, products and orders come from the tau2-bench retail data (MIT, synthetic). The policy, tools and tasks are our own.
+8. The full benchmark has **200 tasks**, not 50, for a smaller margin of error. Decided by Rami on 2026-12-25, after the first baseline result. The split between `dev` and `holdout`, and the number of repeats, are set when milestone 5 is planned.
+9. New customer messages come from published datasets where possible, not from Claude. Asked for by Rami on 2026-12-25. Candidates to check in milestone 5: the tau2-bench retail tasks and Bitext's customer support dataset, both in English. No Arabic or Arabizi support dataset was found in a first search.
 
 Both models are fixed before any benchmark run and are not swapped after seeing results. Another model may be added as an extra comparison, and must be reported as one.
 
@@ -76,21 +78,22 @@ Both models are fixed before any benchmark run and are not swapped after seeing 
 |---|---|---|---|---|
 | 1 | Store | The invented store, its policy and its actions work and can be tried without any model | complete | [plan](../plans/small-model-big-reliability-m1.plan.md) |
 | 2 | Tasks and grader | 20 tasks, about 8 in Arabic or Arabizi reviewed by Rami, with a grader proven on known passes and failures | complete | [plan](../plans/small-model-big-reliability-m2.plan.md) |
-| 3 | Baseline | A measured "before" number for the small model, with its most common failures | in-progress | [plan](../plans/small-model-big-reliability-m3.plan.md) |
+| 3 | Baseline | A measured "before" number for the small model, with its most common failures | complete | [plan](../plans/small-model-big-reliability-m3.plan.md) |
 | 4 | Reliability layers | Each of the seven layers has a stated target failure and a measured effect | pending | — |
-| 5 | Full benchmark | 50 tasks, ablation, large-model comparison and one holdout run answer the main question | pending | — |
+| 5 | Full benchmark | 200 tasks, ablation, large-model comparison and one holdout run answer the main question | pending | — |
 | 6 | Demo | Anyone can watch recorded runs of layer 0 beside the full system on a public page, at no cost | pending | — |
 | 7 | Write-up | A stranger can read the question, results, failures and limits, and reproduce a small run | pending | — |
 
 After milestone 3: above 90% success, make the tasks harder. Below 10%, look for bugs before adding layers.
 
 ## Open Questions
-- [ ] Do Groq's free limits cover the large-model runs? Its limits page listed 100 requests and 200,000 tokens a day for gpt-oss-120b on 2026-12-24, and is unclear about which plan that is. At a guessed 6 requests per task, 50 tasks run 5 times need about 1,500 requests, or 15 days. Holdout alone (about 15 tasks) needs about 5 days. Check the account, then decide the number of runs before milestone 5.
+- [ ] Do Groq's free limits cover the large-model runs? Its limits page listed 100 requests and 200,000 tokens a day for gpt-oss-120b on 2026-12-24, and is unclear about which plan that is. At a guessed 6 requests per task, 50 tasks run 5 times need about 1,500 requests, or 15 days. Holdout alone (about 15 tasks) needs about 5 days. With 200 tasks it needs more still. Check the account, then decide the number of runs before milestone 5.
 - [ ] Do Kaggle's free GPU limits cover the small-model runs? Not checked. Answer before milestone 3.
 - [ ] Does gpt-oss-120b handle Arabic and Arabizi well enough to be a fair comparison? Not tested.
 - [ ] Does the small model run fast enough on the 16 GB laptop for daily work?
 - [ ] Is a 4-bit model still fair to call the "9B model" in the headline? State it either way.
-- [ ] Are 50 tasks enough? Estimate the margin of error from the baseline before growing the task set.
+- [x] Are 50 tasks enough? No. At a 70% score the margin is about 13 points with 50 tasks and 6 with 200, so Rami chose 200.
+- [ ] How are 200 tasks split and repeated so that the runs fit the laptop and the large model's free limit?
 
 ## Risks
 

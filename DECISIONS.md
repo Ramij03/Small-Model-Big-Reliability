@@ -81,6 +81,23 @@ If the provider refuses what the model itself wrote, such as a broken tool call,
 There is one line per language. Claude drafted the Arabic and Arabizi lines, and Rami approved them on 2026-12-24.
 *Rejected:* ending the run, which would fail an agent that only sent a polite message before calling `finish`.
 
+**The closing line was shortened after the first baseline.**
+It used to end with "Please do what you can." In 5 of the 20 failed runs the agent had just offered a handover or a refund, so the line sounded like a yes. Rami approved cutting it to its first sentence on 2026-12-25, and all 70 runs were repeated. The first result, 71%, is kept in `results/baseline-first-closing-line`. The change was made knowing that it could raise the baseline.
+*Rejected:* keeping the line, or changing only the grades of those 5 runs.
+
+**The second baseline, 69%, is the official one, and the line will not be changed again.**
+The two results are too close to call different: 71% (51% to 90%) and 69% (47% to 89%). The shorter line has its own cost. In 3 of the 22 failed runs the agent asked for a reason or a yes before a valid refund, and the scripted customer never gave one. Trying a third line now would be tuning the test until the number looks right. The 200-task version gets a customer who can answer such questions, and layer 0 is run again there.
+The hidden-instruction task went from 2 of 5 to 5 of 5. All 3 earlier failures came after the old line, so neither number shows how safe the model is. That needs more such tasks.
+*Rejected:* a third closing line, or publishing the higher of the two results.
+
+**The baseline runs on the laptop with thinking on.**
+Thinking is the maker's default. Three trial tasks took about 45 seconds each with it and 33 without, so 70 runs take roughly an hour and Kaggle is not needed. The rule was to keep the maker's default if it was affordable; we did see the pass or fail of those trial runs before choosing. The model uses about 9 GB, and the laptop used about 5 GB of swap.
+*Rejected:* thinking off, and Kaggle, which would add a second setup.
+
+**Repeating a seed does not repeat a run.**
+We tried it, and the same seed gave a different output. The saved files are therefore the evidence, and a rerun will give similar numbers, not identical ones.
+*Rejected:* claiming the runs are exactly reproducible.
+
 **The confidence interval resamples tasks, not runs.**
 Five runs of one task are not five independent facts.
 *Rejected:* treating all runs as independent, which looks more certain than it is.
