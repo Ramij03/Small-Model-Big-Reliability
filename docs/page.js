@@ -446,7 +446,7 @@ const LIMITS = [
   ["The referee misses words", "It checks actions and amounts, not every sentence. All three often promised that a refund takes a few days (small with layers 21 of 40, giant 19 of 42). The store never said that."],
   ["Mostly one habit fixed", "Alone, the small model kept passing customers to a human instead of telling them no."],
   ["The giant had no layers", "With them it could hardly score higher here, but on harder cases it might."],
-  ["One invented store", "Requests are short, and everything is made up. A real store is messier."],
+  ["One invented store", "The hidden customers were made the same way as the practice ones, and the layers hold this store's rules in code. Another store needs its own."],
   ["One try each", "Each customer was served once per fighter, so a lucky or unlucky try counts."],
   ["Few Arabic speakers", "Only 14 customers write in Arabizi and 16 in Arabic. That shows a weak spot, not its exact size."],
   ["The giant was faster", "About 5 seconds against 31. But it ran in a data centre, and the small one on a laptop."],

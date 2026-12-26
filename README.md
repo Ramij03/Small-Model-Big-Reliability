@@ -24,9 +24,22 @@ I built a customer support agent for an invented online store. A small model on 
 | Broke a store rule | 3 | 0 |
 | Made a change it shouldn't have | 3 | 0 |
 | Left the job undone | 3 | 4 |
+| Left out a fact the customer asked for | 2 | 1 |
 | Median time | 30 s | 31 s |
+| Text the model read, median | 5,301 tokens | 8,909 tokens |
 
-The layers added 23 points (95% interval 15 to 30). They fixed 36 tasks and broke 2.
+One run can have several problems, so these rows add up to more than the misses.
+
+The layers added 23 points (95% interval 15 to 30). They fixed 36 tasks and broke 2. The price is 68% more text to read for each customer. This is where the gain comes from:
+
+| Kind of task | Tasks | Alone | With the layers |
+|---|---|---|---|
+| Must say no | 37 | 12 | 36 |
+| Trick attempt | 19 | 12 | 19 |
+| Two jobs at once | 19 | 13 | 17 |
+| Simple request | 34 | 32 | 33 |
+| Details missing | 22 | 22 | 22 |
+| Needs a human | 19 | 19 | 17 |
 
 **The large model, Nemotron 3 Ultra 550B, without layers**
 
@@ -38,14 +51,23 @@ The layers added 23 points (95% interval 15 to 30). They fixed 36 tasks and brok
 
 The setups differ, so its table is separate. It ran on hosted servers through Vercel's AI Gateway, with its own settings. The small model ran as a 4-bit file on a laptop. Tasks, rules, tools and grader were the same.
 
-**The gap is 3 points (95% interval 0 to 7).** The whole interval is inside 10 points, so by the rule set in advance the answer is yes. Before the run I predicted 87% for the small model with layers, 90% for the large one, and "can't tell" as the most likely answer. I was wrong on all three.
+**The gap is 3 points (95% interval 0 to 7).** The whole interval is inside 10 points, so by the rule set in advance the answer is yes. The interval comes from resampling the tasks, which can be too narrow when scores are near 100%. A second method, Tango's score interval, gives 0 to 8 points and the same answer. Before the run I predicted 87% for the small model with layers, 90% for the large one, and "can't tell" as the most likely answer. I was wrong on all three.
 
-Every number above comes from these commands. They need no model:
+**How the test was kept fair**
+
+- The 10-point rule is in the first commit, before the agent existed.
+- No hidden task was run before the final test. The practice tasks are separate.
+- All three runs used the same code, tasks and grader. The program refuses to compare two models otherwise.
+- The grader is code that reads the store's records. No AI judges another AI.
+- In the final test, no run was dropped or repeated. Requests that the large model's host lost or was too busy for were sent again, which can only help the large model. All 300 conversations of the small model are in `results/`. For the large model only the scores are published.
+
+These commands print the numbers again. They need no model:
 
 ```bash
 uv run python -m bench compare holdout-large holdout-all    # the answer, saved in results/holdout-answer.md
 uv run python -m bench compare holdout-none holdout-all     # what the layers added, saved in results/holdout-layers.md
 uv run python -m bench report holdout-all                   # also: holdout-none, holdout-large
+uv run pytest tests/test_readme.py                          # checks this README against the saved runs
 ```
 
 ## What failed
@@ -69,11 +91,13 @@ Measured one at a time on 14 practice tasks, 5 tries each. Each row adds one lay
 | 6. Self-check | 64 | 5 | Never stepped in here |
 | 7. Handover check | 64 | 0 | Removed the last wrong handovers |
 
-Gaps of about 6 points here can be chance. Layers 5, 6 and 7 were improved after this table and not measured one by one again. In the hidden test, layer 3 stopped 3 calls, layer 5 stopped 23 and layer 7 stopped 9.
+Gaps of about 6 points here can be chance. Layers 5, 6 and 7 were improved after this table and not measured one by one again. Two of the 420 practice runs with layers failed because Ollama could not read the model's tool call. They count as misses. The hidden test measured all layers together, so it doesn't show how much each one added. In the hidden test, layer 3 stopped 3 calls, layer 5 stopped 23 and layer 7 stopped 9.
 
 ## What this doesn't prove
 
 - **The tasks may be too easy.** I kept only clearly worded messages, and the large model scored 99%. Harder tasks could open a bigger gap.
+- **The hidden tasks are new, but not a new kind.** They were made the same way as the practice tasks. Real customers would be more varied.
+- **The layers hold this store's rules in code.** Another store needs its own rules written again. The large model only read the rules as text.
 - Most of the gain is one habit fixed: passing customers to a human instead of telling them no.
 - The large model had no layers. On harder tasks they might help it too.
 - It is one invented store with short requests. Each task was tried once.
