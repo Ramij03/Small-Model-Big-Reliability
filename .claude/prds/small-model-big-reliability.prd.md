@@ -86,7 +86,7 @@ Both models are fixed before any benchmark run and are not swapped after seeing 
 | 3 | Baseline | A measured "before" number for the small model, with its most common failures | complete | [plan](../plans/small-model-big-reliability-m3.plan.md) |
 | 4 | Reliability layers | Each of the seven layers has a stated target failure and a measured effect | complete | [plan](../plans/small-model-big-reliability-m4.plan.md) |
 | 5 | Full benchmark | 200 tasks, ablation, large-model comparison and one holdout run answer the main question | complete | [plan](../plans/small-model-big-reliability-m5.plan.md) |
-| 6 | Demo | Anyone can watch recorded runs of layer 0 beside the full system on a public page, at no cost | in-progress: built in `docs/`, public once GitHub Pages is on | — |
+| 6 | Demo | Anyone can watch recorded runs of layer 0 beside the full system on a public page, at no cost | complete: https://ramij03.github.io/Small-Model-Big-Reliability/ | — |
 | 7 | Write-up | A stranger can read the question, results, failures and limits, and reproduce a small run | complete | — |
 
 After milestone 3: above 90% success, make the tasks harder. Below 10%, look for bugs before adding layers.
