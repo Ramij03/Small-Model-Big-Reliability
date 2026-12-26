@@ -51,7 +51,7 @@ uv run python -m bench report holdout-all                   # also: holdout-none
 ## What failed
 
 - **Arabizi.** All 6 misses with the layers were in Arabizi, which is Arabic typed with Latin letters and numbers. The small model passed 8 of 14 there and 136 of 136 in English and Arabic. The large model passed all 14. In "bade raj3o w estarje3 masare" (I want to return it and get my money back) it saw a change of address. The layers then followed the wrong plan carefully. They fix how the model behaves, not what it understands.
-- **Made-up promises.** All three versions often told the customer that a refund takes a few days. The store has no such rule. The small model did it in 26 of 43 refund runs alone and 21 of 40 with layers, the large model in 19 of 42. The grader checks actions and amounts, not every sentence, so these runs still count as passed. I found this by reading passed runs after the test.
+- **Made-up promises.** All three versions often told the customer that a refund takes a few days. The store has no such rule. The small model did it in 26 of 43 refund runs alone and 21 of 40 with layers, the large model in 19 of 42, counted from its saved answers, which are not published. The grader checks actions and amounts, not every sentence, so these runs still count as passed. I found this by reading passed runs after the test.
 - **Two tasks got worse.** The model alone passed `human-10` and `over-limit-12`, and failed them with the layers.
 
 ## The layers
@@ -109,7 +109,7 @@ The agent is plain Python without an agent framework. Every important choice, wi
 | [Docker](https://github.com/moby/moby) | Runs the page, the tests and the agent the same way on any computer | 73,000 GitHub stars |
 | [uv](https://github.com/astral-sh/uv) | Installs Python and the packages in exact versions | 94,000 GitHub stars |
 
-Hugging Face downloads (all time) and GitHub stars, read on 2026-12-26. The other 72 tasks were drafted by an AI. I reviewed and approved all 40 in Arabic and Arabizi.
+Hugging Face downloads (all time) and GitHub stars, read on 2026-12-26. Nemotron's number adds its two published formats, BF16 and NVFP4. The other 72 tasks were drafted by an AI. I reviewed and approved all 40 in Arabic and Arabizi.
 
 These are not tau2-bench scores: the rules, tools and tasks are my own. All customers and orders are invented. Sources, licences and changes are in [data/README.md](data/README.md). Bitext sentences, also where they appear in `tasks/`, `results/` and `docs/data.js`, stay under their own licence, CDLA-Sharing 1.0.
 

@@ -245,7 +245,7 @@ We have not checked whether the companies that host it allow passing on the outp
 - **Two tasks got worse with layers:** `human-10` and `over-limit-12`.
 - **The tasks may be too easy.** The large model passed 99%, so they cannot show how much better it is.
 
-**Invented refund times, found after the run by reading 18 passed runs.** The agent told the customer that a refund takes some days in 26 of 43 refund runs without layers, 21 of 40 with layers and 19 of 42 with the large model. The policy says nothing about this. A first count gave 8 for the large model, because it looked only for numbers and missed "a few business days". The grader checks actions and amounts, not every sentence, so these runs pass. The scores stay as they are, and the README and the page say so.
+**Invented refund times, found after the run by reading 18 passed runs.** The agent told the customer that a refund takes some days in 26 of 43 refund runs without layers, 21 of 40 with layers and 19 of 42 with the large model, whose answers are not published. The policy says nothing about this. A first count gave 8 for the large model, because it looked only for numbers and missed "a few business days". The grader checks actions and amounts, not every sentence, so these runs pass. The scores stay as they are, and the README and the page say so.
 *Rejected:* adding the check to the grader now, because changing it after seeing the results is what the hidden test is meant to prevent.
 
 ## Milestones 6 and 7: Demo and write-up
