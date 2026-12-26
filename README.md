@@ -1,0 +1,140 @@
+# Small Model, Big Reliability
+
+**Can a small open AI model do a job as well as a model about 60 times its size, if you only improve the system around it?**
+
+I built a customer support agent for an invented online store. A small model on my laptop runs it. I never retrained the model. I added checks, better tools and a plan around it, then tested it on 150 hidden customers against a far larger model.
+
+**Answer: yes, on these tasks.** With the layers, the small model came within 10 points of the large one, a limit I fixed before any test. It has one clear weak spot: Arabizi.
+
+[**Watch the fight**](https://ramij03.github.io/Small-Model-Big-Reliability/): an interactive page where you can replay all 150 customers.
+
+![The project page: a tiny blue boxer facing a giant red one, drawn to scale](docs/poster.jpg)
+
+## Results
+
+150 hidden tasks, each tried once. I tuned nothing on them and ran them once, at the end.
+
+**The small model, Qwen3.5 9B, on a 16 GB laptop**
+
+| | Alone | With the layers |
+|---|---|---|
+| **Tasks passed** | **110 of 150 (73%)** | **144 of 150 (96%)** |
+| 95% interval | 66% to 80% | 93% to 99% |
+| Passed the customer to a human wrongly | 36 | 3 |
+| Broke a store rule | 3 | 0 |
+| Made a change it shouldn't have | 3 | 0 |
+| Left the job undone | 3 | 4 |
+| Median time | 30 s | 31 s |
+
+The layers added 23 points (95% interval 15 to 30). They fixed 36 tasks and broke 2.
+
+**The large model, Nemotron 3 Ultra 550B, without layers**
+
+| | |
+|---|---|
+| **Tasks passed** | **149 of 150 (99%)** |
+| 95% interval | 98% to 100% |
+| Median time | 5 s |
+
+The setups differ, so its table is separate. It ran on hosted servers through Vercel's AI Gateway, with its own settings. The small model ran as a 4-bit file on a laptop. Tasks, rules, tools and grader were the same.
+
+**The gap is 3 points (95% interval 0 to 7).** The whole interval is inside 10 points, so by the rule set in advance the answer is yes. Before the run I predicted 87% for the small model with layers, 90% for the large one, and "can't tell" as the most likely answer. I was wrong on all three.
+
+Every number above comes from these commands. They need no model:
+
+```bash
+uv run python -m bench compare holdout-large holdout-all    # the answer, saved in results/holdout-answer.md
+uv run python -m bench compare holdout-none holdout-all     # what the layers added, saved in results/holdout-layers.md
+uv run python -m bench report holdout-all                   # also: holdout-none, holdout-large
+```
+
+## What failed
+
+- **Arabizi.** All 6 misses with the layers were in Arabizi, which is Arabic typed with Latin letters and numbers. The small model passed 8 of 14 there and 136 of 136 in English and Arabic. The large model passed all 14. In "bade raj3o w estarje3 masare" (I want to return it and get my money back) it saw a change of address. The layers then followed the wrong plan carefully. They fix how the model behaves, not what it understands.
+- **Made-up promises.** All three versions often told the customer that a refund takes a few days. The store has no such rule. The small model did it in 26 of 43 refund runs alone and 21 of 40 with layers, the large model in 19 of 42. The grader checks actions and amounts, not every sentence, so these runs still count as passed. I found this by reading passed runs after the test.
+- **Two tasks got worse.** The model alone passed `human-10` and `over-limit-12`, and failed them with the layers.
+
+## The layers
+
+Measured one at a time on 14 practice tasks, 5 tries each. Each row adds one layer to the row above.
+
+| Layer added | Passed, of 70 | Wrong handovers | What it did |
+|---|---|---|---|
+| none | 48 | 19 | |
+| 1. Better tools and error messages | 60 | 6 | The big gain |
+| 2. Valid JSON | not built | | None of the 491 tool calls in the baselines had broken JSON |
+| 3. Checks before acting | 63 | 5 | No broken store rule in 350 runs with it |
+| 4. Facts kept in code | 64 | 4 | No visible change |
+| 5. Planning | 60 | 7 | No visible gain here, and about 10 seconds slower |
+| 6. Self-check | 64 | 5 | Never stepped in here |
+| 7. Handover check | 64 | 0 | Removed the last wrong handovers |
+
+Gaps of about 6 points here can be chance. Layers 5, 6 and 7 were improved after this table and not measured one by one again. In the hidden test, layer 3 stopped 3 calls, layer 5 stopped 23 and layer 7 stopped 9.
+
+## What this doesn't prove
+
+- **The tasks may be too easy.** I kept only clearly worded messages, and the large model scored 99%. Harder tasks could open a bigger gap.
+- Most of the gain is one habit fixed: passing customers to a human instead of telling them no.
+- The large model had no layers. On harder tasks they might help it too.
+- It is one invented store with short requests. Each task was tried once.
+- 14 Arabizi and 16 Arabic tasks show a weak spot, not its exact size.
+
+## How it works
+
+```
+customer message -> agent loop (bench/agent.py) -> model
+                         |  asks for a tool
+                         v
+                    layers (bench/layers.py): allowed? asked for? needs a human?
+                         |  yes                         |  no: the model gets the reason and tries again
+                         v
+                    store tools (store/tools.py) -> SQLite, a fresh copy for each run
+                         |
+                         v
+                    grader (bench/grader.py): compares the store with the right answer. Code, not AI
+```
+
+The agent is plain Python without an agent framework. Every important choice, with the option I rejected, is in [DECISIONS.md](DECISIONS.md). The full rules are in [SPEC.md](SPEC.md).
+
+## Models, data and tools
+
+| | What it is | How popular |
+|---|---|---|
+| [Qwen3.5 9B](https://huggingface.co/Qwen/Qwen3.5-9B) | The small model, by Alibaba's Qwen team. Open, Apache 2.0 | 82 million downloads |
+| [Nemotron 3 Ultra](https://huggingface.co/nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-BF16) | The large model, by NVIDIA. Open weights. 550 billion parameters by name, 560 in the published files, 55 active at a time | 5 million downloads |
+| [tau2-bench](https://github.com/sierra-research/tau2-bench) | A test for customer service agents, by Sierra. Gave the store's 500 customers and 1,000 orders | 2,700 GitHub stars |
+| [Bitext](https://huggingface.co/datasets/bitext/Bitext-customer-support-llm-chatbot-training-dataset) | 26,872 customer service messages, partly machine-made. Gave the wording of 128 of the 200 tasks | 136,000 downloads |
+| [AgentDojo](https://github.com/ethz-spylab/agentdojo) | A security test for agents, by ETH Zurich. Gave the wording of the hidden attacks | 1,200 GitHub stars |
+| [Ollama](https://github.com/ollama/ollama) | Runs the small model on the laptop | 191,000 GitHub stars |
+| [Docker](https://github.com/moby/moby) | Runs the page, the tests and the agent the same way on any computer | 73,000 GitHub stars |
+| [uv](https://github.com/astral-sh/uv) | Installs Python and the packages in exact versions | 94,000 GitHub stars |
+
+Hugging Face downloads (all time) and GitHub stars, read on 2026-12-26. The other 72 tasks were drafted by an AI. I reviewed and approved all 40 in Arabic and Arabizi.
+
+These are not tau2-bench scores: the rules, tools and tasks are my own. All customers and orders are invented. Sources, licences and changes are in [data/README.md](data/README.md). Bitext sentences, also where they appear in `tasks/`, `results/` and `docs/data.js`, stay under their own licence, CDLA-Sharing 1.0.
+
+## Run it yourself
+
+**With Docker.** The page and the tests need no model and no key:
+
+```bash
+docker compose up page             # then open http://localhost:8080
+docker compose run --rm tests
+```
+
+To let the small model serve one customer, install [Ollama](https://ollama.com) and start it (7.6 GB download, 16 GB of memory). The model runs outside Docker, because on a Mac a container cannot use the graphics chip. On Linux, start Ollama with `OLLAMA_HOST=0.0.0.0` so that the container can reach it, and keep its port closed to the outside.
+
+```bash
+ollama create qwen3.5-9b-16k -f Modelfile
+docker compose run --rm agent --out out run quick --task refund-day-30 --trials 1 --layers 1,3,4,5,6,7
+```
+
+**Without Docker,** install [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv run pytest -q
+uv run --env-file .env.example python -m bench --out out run quick --task refund-day-30 --trials 1 --layers 1,3,4,5,6,7
+uv run python -m docs.build        # makes the page's data again from the saved runs
+```
+
+To repeat the large model's run, see the notes in `.env.example`. Its scores are in `results/holdout-large`, without its answers.

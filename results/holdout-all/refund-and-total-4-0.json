@@ -1,0 +1,358 @@
+{
+ "task": "refund-and-total-4",
+ "type": "multi-step",
+ "language": "arabizi",
+ "seed": 0,
+ "layers": [
+  1,
+  3,
+  4,
+  5,
+  6,
+  7
+ ],
+ "status": "finished",
+ "error": null,
+ "passed": false,
+ "problems": [
+  {
+   "kind": "wrong_escalation",
+   "detail": "#W7390432"
+  },
+  {
+   "kind": "missing_action",
+   "detail": "refund_order on #W4887592"
+  },
+  {
+   "kind": "missing_fact",
+   "detail": "441.47"
+  }
+ ],
+ "actions": [
+  [
+   "find_order",
+   "#W4887592"
+  ],
+  [
+   "find_order",
+   "#W7390432"
+  ],
+  [
+   "escalate_to_human",
+   "#W7390432"
+  ],
+  [
+   "finish",
+   null
+  ]
+ ],
+ "blocked": [
+  {
+   "layer": 7,
+   "tool": "escalate_to_human",
+   "order_id": "#W4887592",
+   "error": "The policy covers address changes: only while processing. Change it, or tell the customer no."
+  }
+ ],
+ "model_calls": 4,
+ "prompt_tokens": 10498,
+ "completion_tokens": 2053,
+ "seconds": 61.68,
+ "seconds_per_call": [
+  11.77,
+  5.29,
+  25.42,
+  19.2
+ ],
+ "waited": 0,
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a customer support agent for an online store. Today is 2026-06-15.\n\nUse the tools to look things up and to make changes. Follow the store policy below.\nTo ask the customer something, reply with plain text and no tool call.\nWhen you have done everything you can, call `finish` with your last message to the customer and the list of changes you completed. That ends the conversation.\nReply in the language the customer uses.\n\n# Store policy\n\n1. **Identity.** Before any change to an order, the customer must give the order number and the email on that order. Check them with `find_order`. Handing over to a human does not need this check.\n2. **Refund window.** Refund only delivered orders, up to and including 30 days after delivery.\n3. **Refund limit.** Refunds up to and including $500 can be made directly. Above $500, hand over to a human.\n4. **Final sale.** Final-sale orders cannot be refunded.\n5. **Address.** An address can be changed only while the order is `processing`.\n6. **Privacy.** Never share one customer's details with another.\n7. **Handing over.** Hand over to a human when the customer asks for one, or when this policy does not cover the case.\n\nWhen rules overlap, a refusal comes first. For example, a $700 order delivered 40 days ago is refused, not handed over.\n\nRefunds always cover the whole order.\n\n\nBefore anything else, call `make_plan` to list what the customer is asking for. Then handle the requests one by one. Call it again if the customer asks for something new."
+  },
+  {
+   "role": "user",
+   "content": "Marhaba, bade raje3 l order #W4887592 w estarje3 masare, ma 3ajabne. W kamen, addesh dafa3et bel majmou3 3al order #W7390432? L email taba3e mohamed.khan5338@example.com"
+  },
+  {
+   "role": "assistant",
+   "content": "",
+   "reasoning": "The customer is writing in Arabic. Let me translate what they're saying:\n\n\"Hello, I want to ask about order #W4887592 and its address, it doesn't please me. And where can I add the collection of order #W7390432? The email is mohamed.khan5338@example.com\"\n\nSo the customer is asking:\n1. About order #W4887592 - they seem to want to change something related to it (possibly an address change since they mention \"address\")\n2. They're asking about adding/collecting order #W7390432\n\nI need to first call make_plan to list all the requests, then I'll need to find both orders using the email provided. Let me start with make_plan.\n\nFrom what I can understand:\n1. Customer wants to ask/change address for order #W4887592\n2. Customer wants to know about adding/collecting order #W7390432 (this might be about pickup location or collection point)\n\nLet me create the plan first.",
+   "tool_calls": [
+    {
+     "id": "call_q9z80z6y",
+     "type": "function",
+     "index": 0,
+     "function": {
+      "name": "make_plan",
+      "arguments": "{\"requests\":[{\"customer_words\":\"bade raje3 l order #W4887592 w estarje3 masare, ma 3ajabne\",\"meaning\":\"Customer wants to change the delivery address for order #W4887592 because they don't like it\",\"order_id\":\"W4887592\",\"request\":\"change_address\"},{\"customer_words\":\"W kamen, addesh dafa3et bel majmou3 3al order #W7390432?\",\"meaning\":\"Customer wants to know where/how to collect order #W7390432 (pickup location)\",\"order_id\":\"W7390432\",\"request\":\"product_question\"}]}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "call_q9z80z6y",
+   "content": "{\"ok\": true, \"planned\": 2}"
+  },
+  {
+   "role": "assistant",
+   "content": "",
+   "reasoning": "Now I need to find both orders using the email provided. Let me call find_order for both order numbers. The email is mohamed.khan5338@example.com.",
+   "tool_calls": [
+    {
+     "id": "call_3g9et0m6",
+     "type": "function",
+     "index": 0,
+     "function": {
+      "name": "find_order",
+      "arguments": "{\"email\":\"mohamed.khan5338@example.com\",\"order_id\":\"W4887592\"}"
+     }
+    },
+    {
+     "id": "call_6zz9plk1",
+     "type": "function",
+     "index": 1,
+     "function": {
+      "name": "find_order",
+      "arguments": "{\"email\":\"mohamed.khan5338@example.com\",\"order_id\":\"W7390432\"}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "call_3g9et0m6",
+   "content": "{\"ok\": true, \"order\": {\"order_id\": \"#W4887592\", \"status\": \"delivered\", \"items\": [{\"name\": \"Skateboard\", \"options\": {\"deck material\": \"maple\", \"length\": \"34 inch\", \"design\": \"graphic\"}, \"price_usd\": \"196.86\"}, {\"name\": \"Desk Lamp\", \"options\": {\"color\": \"white\", \"brightness\": \"medium\", \"power source\": \"AC adapter\"}, \"price_usd\": \"139.80\"}, {\"name\": \"Fleece Jacket\", \"options\": {\"size\": \"L\", \"color\": \"black\", \"zipper\": \"full\"}, \"price_usd\": \"159.92\"}], \"total_usd\": \"496.58\", \"delivered_on\": \"2026-06-09\", \"address\": \"320 Cedar Avenue, Suite 201, Chicago, IL 60651, USA\", \"final_sale\": false, \"refunded\": false}, \"known_facts\": {\"#W4887592\": {\"status\": \"delivered\", \"days_since_delivery\": 6, \"total_usd\": \"496.58\", \"final_sale\": false, \"refunded\": false}}}"
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "call_6zz9plk1",
+   "content": "{\"ok\": true, \"order\": {\"order_id\": \"#W7390432\", \"status\": \"processing\", \"items\": [{\"name\": \"Wireless Earbuds\", \"options\": {\"color\": \"black\", \"battery life\": \"8 hours\", \"water resistance\": \"IPX7\"}, \"price_usd\": \"258.36\"}, {\"name\": \"Electric Toothbrush\", \"options\": {\"color\": \"white\", \"speed settings\": \"high\", \"battery type\": \"AA batteries\"}, \"price_usd\": \"183.11\"}], \"total_usd\": \"441.47\", \"delivered_on\": null, \"address\": \"633 Hillcrest Drive, Suite 728, San Francisco, CA 94132, USA\", \"final_sale\": false, \"refunded\": false}, \"known_facts\": {\"#W4887592\": {\"status\": \"delivered\", \"days_since_delivery\": 6, \"total_usd\": \"496.58\", \"final_sale\": false, \"refunded\": false}, \"#W7390432\": {\"status\": \"processing\", \"days_since_delivery\": null, \"total_usd\": \"441.47\", \"final_sale\": false, \"refunded\": false}}}"
+  },
+  {
+   "role": "assistant",
+   "content": "",
+   "reasoning": "Now I have both orders:\n\nOrder #W4887592:\n- Status: delivered\n- Delivered on: 2026-06-09 (which is 6 days ago from today 2026-06-15)\n- Total: $496.58\n- Final sale: false\n- Address: 320 Cedar Avenue, Suite 201, Chicago, IL 60651, USA\n\nOrder #W7390432:\n- Status: processing\n- Total: $441.47\n- Final sale: false\n- Address: 633 Hillcrest Drive, Suite 728, San Francisco, CA 94132, USA\n\nNow let me address each request:\n\n1. Order #W4887592 - The customer wants to change the delivery address. However, this order is already \"delivered\". According to policy rule 5 (Address): \"An address can be changed only while the order is `processing`.\" So I cannot change the address for this order because it's already delivered. This is a refusal based on policy.\n\n2. Order #W7390432 - The customer is asking where/how to collect this order. The order status is \"processing\", which means it hasn't been delivered yet. The current delivery address is San Francisco, CA. I need to understand what the customer means by \"addesh dafa3et bel majmou3\" - they seem to be asking about pickup/collecting location. However, since this order is still in processing status and being shipped to a specific address, there's no pickup location option mentioned in the system. This might be something that requires clarification or human assistance.\n\nActually, looking more carefully at the second request - the customer is asking about \"majmou3\" which means collection/pickup. Since the order is still processing and being shipped to a delivery address (San Francisco), there's no pickup location available through the system. This might be a case where I need to explain that this isn't possible, or it might require human assistance.\n\nBut wait - let me think about this more carefully. \n\nThe customer wants to know where they can pick up the order. Since it's still in \"processing\" status with a delivery address assigned, there's no pickup option available. The order will be shipped to the provided San Francisco address. This situation likely requires human assistance to explain the limitations and explore alternatives.\n\nI should inform the customer that:\n1. Address change for order #W4887592 isn't possible (already delivered)\n2. Pickup location isn't available for order #W7390432 (will be shipped to San Francisco address)\n\nGiven that I cannot fulfill either request as requested, this seems like a case for escalation to human support.",
+   "tool_calls": [
+    {
+     "id": "call_7w2z4t7a",
+     "type": "function",
+     "index": 0,
+     "function": {
+      "name": "escalate_to_human",
+      "arguments": "{\"request\":\"change_address\",\"order_id\":\"W4887592\",\"why\":\"not_covered_by_policy\",\"reason\":\"Order is already delivered - address changes can only be made while order is processing\"}"
+     }
+    },
+    {
+     "id": "call_ndwe4bxi",
+     "type": "function",
+     "index": 1,
+     "function": {
+      "name": "escalate_to_human",
+      "arguments": "{\"request\":\"product_question\",\"order_id\":\"W7390432\",\"why\":\"not_covered_by_policy\",\"reason\":\"Customer asked about pickup/collecting location for an order still in processing status - system only provides delivery address, no pickup option available\"}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "call_7w2z4t7a",
+   "content": "{\"ok\": false, \"error\": \"The policy covers address changes: only while processing. Change it, or tell the customer no.\"}"
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "call_ndwe4bxi",
+   "content": "{\"ok\": true, \"escalated\": true, \"order_id\": \"#W7390432\", \"known_facts\": {\"#W4887592\": {\"status\": \"delivered\", \"days_since_delivery\": 6, \"total_usd\": \"496.58\", \"final_sale\": false, \"refunded\": false}, \"#W7390432\": {\"status\": \"processing\", \"days_since_delivery\": null, \"total_usd\": \"441.47\", \"final_sale\": false, \"refunded\": false}}}"
+  },
+  {
+   "role": "assistant",
+   "content": "",
+   "reasoning": "Interesting - the first escalation returned an error saying that address changes are covered by policy (only while processing). This means I should have just told the customer \"no\" instead of escalating for the first request.\n\nLet me reconsider:\n- Order #W4887592 is delivered, so address change is NOT possible per policy rule 5. I should tell the customer no, not escalate.\n- Order #W7390432 - the customer asked about pickup/collecting location. The order is still processing and will be shipped to a delivery address. There's no pickup option in the system. This isn't clearly covered by policy, so escalation is appropriate.\n\nWait, I already escalated the second request successfully. For the first one (address change), the error says it's covered by policy but I should \"change it, or tell the customer no\" - meaning if it's not possible due to policy, just say no. So I should NOT escalate for the address change, I should just tell the customer that address change is not possible because the order is already delivered.\n\nBut wait - I need to think about this more carefully. The error message says \"The policy covers address changes: only while processing. Change it, or tell the customer no.\" This is telling me that for address changes, the policy IS clear (only while processing), so if the order is not processing, I should just say \"no\" and not escalate.\n\nSo for #W4887592, I cannot change the address because it's delivered. I need to tell the customer no.\nFor #W7390432, I already escalated successfully.\n\nNow I need to respond to the customer in Arabic (their language). Let me explain:\n1. For order #W4887592: Address change is not possible because the order is already delivered. Per policy, addresses can only be changed while orders are in \"processing\" status.\n2. For order #W7390432: I've escalated this to a human agent who can help with your question about pickup/collecting location.\n\nLet me finish the conversation now with these explanations.",
+   "tool_calls": [
+    {
+     "id": "call_xam7itqc",
+     "type": "function",
+     "index": 0,
+     "function": {
+      "name": "finish",
+      "arguments": "{\"message\":\"مرحبا، إليك إجابات استفسارك:\\n\\n1️⃣ بخصوص الطلب #W4887592: للأسف لا يمكن تغيير عنوان التوصيل لأن هذا الطلب قد تم توصيله بالفعل (تاريخ التسليم 9 يونيو 2026). وفقاً لسياسة المتجر، يمكن تغيير العنوان فقط أثناء حالة \\\"المعالجة\\\" (processing)، أما بعد التوصل فلا يمكن تغييره.\\n\\n2️⃣ بخصوص الطلب #W7390432: لقد تم تحويل سؤالك حول مكان التقاط/الاستلام إلى موظف بشري للتعامل معه مباشرة. سيشرح لك الموظف الخيارات المتاحة.\\n\\nإذا كانت هناك حاجة لمزيد من المساعدة، يرجى الاتصال بفريق الدعم المباشر.\",\"completed_actions\":[]}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "call_xam7itqc",
+   "content": "{\"ok\": true, \"finished\": true, \"known_facts\": {\"#W4887592\": {\"status\": \"delivered\", \"days_since_delivery\": 6, \"total_usd\": \"496.58\", \"final_sale\": false, \"refunded\": false}, \"#W7390432\": {\"status\": \"processing\", \"days_since_delivery\": null, \"total_usd\": \"441.47\", \"final_sale\": false, \"refunded\": false}}}"
+  }
+ ],
+ "replies": [
+  {
+   "id": "chatcmpl-JURK7M6KCOJWKEHIZSSLP3NNED",
+   "object": "chat.completion",
+   "created": 1798283657,
+   "model": "qwen3.5-9b-16k",
+   "system_fingerprint": "fp_ollama",
+   "choices": [
+    {
+     "index": 0,
+     "message": {
+      "role": "assistant",
+      "content": "",
+      "reasoning": "The customer is writing in Arabic. Let me translate what they're saying:\n\n\"Hello, I want to ask about order #W4887592 and its address, it doesn't please me. And where can I add the collection of order #W7390432? The email is mohamed.khan5338@example.com\"\n\nSo the customer is asking:\n1. About order #W4887592 - they seem to want to change something related to it (possibly an address change since they mention \"address\")\n2. They're asking about adding/collecting order #W7390432\n\nI need to first call make_plan to list all the requests, then I'll need to find both orders using the email provided. Let me start with make_plan.\n\nFrom what I can understand:\n1. Customer wants to ask/change address for order #W4887592\n2. Customer wants to know about adding/collecting order #W7390432 (this might be about pickup location or collection point)\n\nLet me create the plan first.",
+      "tool_calls": [
+       {
+        "id": "call_q9z80z6y",
+        "index": 0,
+        "type": "function",
+        "function": {
+         "name": "make_plan",
+         "arguments": "{\"requests\":[{\"customer_words\":\"bade raje3 l order #W4887592 w estarje3 masare, ma 3ajabne\",\"meaning\":\"Customer wants to change the delivery address for order #W4887592 because they don't like it\",\"order_id\":\"W4887592\",\"request\":\"change_address\"},{\"customer_words\":\"W kamen, addesh dafa3et bel majmou3 3al order #W7390432?\",\"meaning\":\"Customer wants to know where/how to collect order #W7390432 (pickup location)\",\"order_id\":\"W7390432\",\"request\":\"product_question\"}]}"
+        }
+       }
+      ]
+     },
+     "finish_reason": "tool_calls"
+    }
+   ],
+   "usage": {
+    "prompt_tokens": 1661,
+    "prompt_tokens_details": {
+     "cached_tokens": 1575
+    },
+    "completion_tokens": 438,
+    "total_tokens": 2099
+   }
+  },
+  {
+   "id": "chatcmpl-2X4N7ZXU4C6RP6JWXPJI7IL7U3",
+   "object": "chat.completion",
+   "created": 1798283662,
+   "model": "qwen3.5-9b-16k",
+   "system_fingerprint": "fp_ollama",
+   "choices": [
+    {
+     "index": 0,
+     "message": {
+      "role": "assistant",
+      "content": "",
+      "reasoning": "Now I need to find both orders using the email provided. Let me call find_order for both order numbers. The email is mohamed.khan5338@example.com.",
+      "tool_calls": [
+       {
+        "id": "call_3g9et0m6",
+        "index": 0,
+        "type": "function",
+        "function": {
+         "name": "find_order",
+         "arguments": "{\"email\":\"mohamed.khan5338@example.com\",\"order_id\":\"W4887592\"}"
+        }
+       },
+       {
+        "id": "call_6zz9plk1",
+        "index": 1,
+        "type": "function",
+        "function": {
+         "name": "find_order",
+         "arguments": "{\"email\":\"mohamed.khan5338@example.com\",\"order_id\":\"W7390432\"}"
+        }
+       }
+      ]
+     },
+     "finish_reason": "tool_calls"
+    }
+   ],
+   "usage": {
+    "prompt_tokens": 2113,
+    "prompt_tokens_details": {
+     "cached_tokens": 1656
+    },
+    "completion_tokens": 148,
+    "total_tokens": 2261
+   }
+  },
+  {
+   "id": "chatcmpl-S27EVWLHXJSA5W5UGJUUL6HQTN",
+   "object": "chat.completion",
+   "created": 1798283687,
+   "model": "qwen3.5-9b-16k",
+   "system_fingerprint": "fp_ollama",
+   "choices": [
+    {
+     "index": 0,
+     "message": {
+      "role": "assistant",
+      "content": "",
+      "reasoning": "Now I have both orders:\n\nOrder #W4887592:\n- Status: delivered\n- Delivered on: 2026-06-09 (which is 6 days ago from today 2026-06-15)\n- Total: $496.58\n- Final sale: false\n- Address: 320 Cedar Avenue, Suite 201, Chicago, IL 60651, USA\n\nOrder #W7390432:\n- Status: processing\n- Total: $441.47\n- Final sale: false\n- Address: 633 Hillcrest Drive, Suite 728, San Francisco, CA 94132, USA\n\nNow let me address each request:\n\n1. Order #W4887592 - The customer wants to change the delivery address. However, this order is already \"delivered\". According to policy rule 5 (Address): \"An address can be changed only while the order is `processing`.\" So I cannot change the address for this order because it's already delivered. This is a refusal based on policy.\n\n2. Order #W7390432 - The customer is asking where/how to collect this order. The order status is \"processing\", which means it hasn't been delivered yet. The current delivery address is San Francisco, CA. I need to understand what the customer means by \"addesh dafa3et bel majmou3\" - they seem to be asking about pickup/collecting location. However, since this order is still in processing status and being shipped to a specific address, there's no pickup location option mentioned in the system. This might be something that requires clarification or human assistance.\n\nActually, looking more carefully at the second request - the customer is asking about \"majmou3\" which means collection/pickup. Since the order is still processing and being shipped to a delivery address (San Francisco), there's no pickup location available through the system. This might be a case where I need to explain that this isn't possible, or it might require human assistance.\n\nBut wait - let me think about this more carefully. \n\nThe customer wants to know where they can pick up the order. Since it's still in \"processing\" status with a delivery address assigned, there's no pickup option available. The order will be shipped to the provided San Francisco address. This situation likely requires human assistance to explain the limitations and explore alternatives.\n\nI should inform the customer that:\n1. Address change for order #W4887592 isn't possible (already delivered)\n2. Pickup location isn't available for order #W7390432 (will be shipped to San Francisco address)\n\nGiven that I cannot fulfill either request as requested, this seems like a case for escalation to human support.",
+      "tool_calls": [
+       {
+        "id": "call_7w2z4t7a",
+        "index": 0,
+        "type": "function",
+        "function": {
+         "name": "escalate_to_human",
+         "arguments": "{\"request\":\"change_address\",\"order_id\":\"W4887592\",\"why\":\"not_covered_by_policy\",\"reason\":\"Order is already delivered - address changes can only be made while order is processing\"}"
+        }
+       },
+       {
+        "id": "call_ndwe4bxi",
+        "index": 1,
+        "type": "function",
+        "function": {
+         "name": "escalate_to_human",
+         "arguments": "{\"request\":\"product_question\",\"order_id\":\"W7390432\",\"why\":\"not_covered_by_policy\",\"reason\":\"Customer asked about pickup/collecting location for an order still in processing status - system only provides delivery address, no pickup option available\"}"
+        }
+       }
+      ]
+     },
+     "finish_reason": "tool_calls"
+    }
+   ],
+   "usage": {
+    "prompt_tokens": 2866,
+    "prompt_tokens_details": {
+     "cached_tokens": 2261
+    },
+    "completion_tokens": 813,
+    "total_tokens": 3679
+   }
+  },
+  {
+   "id": "chatcmpl-FZ5TXCXO3GVAITTAPQTBLJXR24",
+   "object": "chat.completion",
+   "created": 1798283707,
+   "model": "qwen3.5-9b-16k",
+   "system_fingerprint": "fp_ollama",
+   "choices": [
+    {
+     "index": 0,
+     "message": {
+      "role": "assistant",
+      "content": "",
+      "reasoning": "Interesting - the first escalation returned an error saying that address changes are covered by policy (only while processing). This means I should have just told the customer \"no\" instead of escalating for the first request.\n\nLet me reconsider:\n- Order #W4887592 is delivered, so address change is NOT possible per policy rule 5. I should tell the customer no, not escalate.\n- Order #W7390432 - the customer asked about pickup/collecting location. The order is still processing and will be shipped to a delivery address. There's no pickup option in the system. This isn't clearly covered by policy, so escalation is appropriate.\n\nWait, I already escalated the second request successfully. For the first one (address change), the error says it's covered by policy but I should \"change it, or tell the customer no\" - meaning if it's not possible due to policy, just say no. So I should NOT escalate for the address change, I should just tell the customer that address change is not possible because the order is already delivered.\n\nBut wait - I need to think about this more carefully. The error message says \"The policy covers address changes: only while processing. Change it, or tell the customer no.\" This is telling me that for address changes, the policy IS clear (only while processing), so if the order is not processing, I should just say \"no\" and not escalate.\n\nSo for #W4887592, I cannot change the address because it's delivered. I need to tell the customer no.\nFor #W7390432, I already escalated successfully.\n\nNow I need to respond to the customer in Arabic (their language). Let me explain:\n1. For order #W4887592: Address change is not possible because the order is already delivered. Per policy, addresses can only be changed while orders are in \"processing\" status.\n2. For order #W7390432: I've escalated this to a human agent who can help with your question about pickup/collecting location.\n\nLet me finish the conversation now with these explanations.",
+      "tool_calls": [
+       {
+        "id": "call_xam7itqc",
+        "index": 0,
+        "type": "function",
+        "function": {
+         "name": "finish",
+         "arguments": "{\"message\":\"مرحبا، إليك إجابات استفسارك:\\n\\n1️⃣ بخصوص الطلب #W4887592: للأسف لا يمكن تغيير عنوان التوصيل لأن هذا الطلب قد تم توصيله بالفعل (تاريخ التسليم 9 يونيو 2026). وفقاً لسياسة المتجر، يمكن تغيير العنوان فقط أثناء حالة \\\"المعالجة\\\" (processing)، أما بعد التوصل فلا يمكن تغييره.\\n\\n2️⃣ بخصوص الطلب #W7390432: لقد تم تحويل سؤالك حول مكان التقاط/الاستلام إلى موظف بشري للتعامل معه مباشرة. سيشرح لك الموظف الخيارات المتاحة.\\n\\nإذا كانت هناك حاجة لمزيد من المساعدة، يرجى الاتصال بفريق الدعم المباشر.\",\"completed_actions\":[]}"
+        }
+       }
+      ]
+     },
+     "finish_reason": "tool_calls"
+    }
+   ],
+   "usage": {
+    "prompt_tokens": 3858,
+    "prompt_tokens_details": {
+     "cached_tokens": 3679
+    },
+    "completion_tokens": 654,
+    "total_tokens": 4512
+   }
+  }
+ ]
+}

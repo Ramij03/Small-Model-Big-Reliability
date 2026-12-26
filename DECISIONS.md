@@ -230,6 +230,44 @@ We have not checked whether the companies that host it allow passing on the outp
 
 **Predictions, written before any run on the new tasks.** Hidden tasks: small without layers about 70%, small with all layers about 87%, large without layers about 90%. The answer is most likely "can't tell".
 
+**Results of the one hidden run, 2026-12-26.** 150 tasks, once for each version, no connection errors, the same code (`d41f16d0f2f8`) for all three. The numbers are in `results/holdout-answer.md` and `results/holdout-layers.md`.
+
+| Version | Predicted | Passed | Success (95% interval) |
+|---|---|---|---|
+| Small, no layers | about 70% | 110 | 73% (66 to 80) |
+| Small, all layers | about 87% | 144 | 96% (93 to 99) |
+| Large, no layers | about 90% | 149 | 99% (98 to 100) |
+
+**The answer is yes.** The small model with layers is 3 points below the large one, and the interval, 0 to 7 points below, is inside the 10-point margin. We predicted "can't tell". Without layers the gap is 26 points (19 to 33), a clear no. The layers added 23 points (15 to 30).
+
+- **The gain is mostly wrong handovers,** which fell from 36 to 3. Policy breaks and forbidden actions fell from 3 each to 0.
+- **All 6 failures with layers are in Arabizi** (8 of 14 passed). English and Arabic passed 136 of 136. The large model passed all 14 Arabizi tasks. In 5 of the 6 the plan already held the misreading, as in milestone 4. In the sixth the model miscopied the email.
+- **Two tasks got worse with layers:** `human-10` and `over-limit-12`.
+- **The tasks may be too easy.** The large model passed 99%, so they cannot show how much better it is.
+
+**Invented refund times, found after the run by reading 18 passed runs.** The agent told the customer that a refund takes some days in 26 of 43 refund runs without layers, 21 of 40 with layers and 19 of 42 with the large model. The policy says nothing about this. A first count gave 8 for the large model, because it looked only for numbers and missed "a few business days". The grader checks actions and amounts, not every sentence, so these runs pass. The scores stay as they are, and the README and the page say so.
+*Rejected:* adding the check to the grader now, because changing it after seeing the results is what the hidden test is meant to prevent.
+
+## Milestones 6 and 7: Demo and write-up
+
+**The demo is one static page with recorded runs.**
+GitHub Pages hosts it for free, it cannot break when a model is offline, and it needs no key. `docs/build.py` makes its data from the saved runs, and a test fails if the two differ.
+*Rejected:* the FastAPI service and TypeScript build in the spec, which a page of recorded runs does not need. Also live runs, which would need a paid server.
+
+**Docker holds the page, the tests and the agent, but not the model.** Asked for by Rami on 2026-12-26.
+One image does all three, as a normal user, with a read-only disk and no keys inside. GitHub runs the tests in the same image. On a Mac a container cannot use the graphics chip, so the agent calls Ollama on the computer itself. The published runs were made outside Docker.
+*Rejected:* Ollama in a container, which would be far slower on this laptop and could not use the same model file.
+
+**The page shows all 150 hidden cases, including the failures, and both versions of the small model side by side.**
+For the large model it shows only passed or failed. All three scores share one screen because the comparison is the question. The page lists the different setups, and the README keeps the large model in its own table.
+*Rejected:* a few chosen examples, which would hide the weak spot.
+
+**The page says "about 60 times its size".** By name the models are 9B and 550B, which is 61 times. The published files hold 9.7 and 560.5 billion parameters, which is 58 times. The drawing uses the names.
+*Rejected:* 61, which sounds more exact than it is.
+
+**Popularity numbers for models and datasets were read from their public pages on 2026-12-26 and are typed in by hand.**
+*Rejected:* loading them live, which would make the page depend on other sites.
+
 ## Models, fixed before any benchmark run
 
 **Small: Qwen3.5 9B. Large: gpt-oss-120b on Groq.** The large model was replaced in milestone 5, before it was ever run.

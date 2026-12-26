@@ -85,18 +85,18 @@ Both models are fixed before any benchmark run and are not swapped after seeing 
 | 2 | Tasks and grader | 20 tasks, about 8 in Arabic or Arabizi reviewed by Rami, with a grader proven on known passes and failures | complete | [plan](../plans/small-model-big-reliability-m2.plan.md) |
 | 3 | Baseline | A measured "before" number for the small model, with its most common failures | complete | [plan](../plans/small-model-big-reliability-m3.plan.md) |
 | 4 | Reliability layers | Each of the seven layers has a stated target failure and a measured effect | complete | [plan](../plans/small-model-big-reliability-m4.plan.md) |
-| 5 | Full benchmark | 200 tasks, ablation, large-model comparison and one holdout run answer the main question | in-progress | [plan](../plans/small-model-big-reliability-m5.plan.md) |
-| 6 | Demo | Anyone can watch recorded runs of layer 0 beside the full system on a public page, at no cost | pending | — |
-| 7 | Write-up | A stranger can read the question, results, failures and limits, and reproduce a small run | pending | — |
+| 5 | Full benchmark | 200 tasks, ablation, large-model comparison and one holdout run answer the main question | complete | [plan](../plans/small-model-big-reliability-m5.plan.md) |
+| 6 | Demo | Anyone can watch recorded runs of layer 0 beside the full system on a public page, at no cost | in-progress: built in `docs/`, public once GitHub Pages is on | — |
+| 7 | Write-up | A stranger can read the question, results, failures and limits, and reproduce a small run | complete | — |
 
 After milestone 3: above 90% success, make the tasks harder. Below 10%, look for bugs before adding layers.
 
 ## Open Questions
 - [x] Do free limits cover the large-model runs? Not Groq's: 100 requests a day would take a week. NVIDIA's free API allows up to 40 requests a minute for most models (both checked 2026-12-25).
 - [x] Do Kaggle's free GPU limits cover the small-model runs? About 30 hours a week, so nearly. Not needed: the laptop is used, and Kaggle is the backup (checked 2026-12-25).
-- [ ] Does Nemotron 3 Ultra handle Arabic and Arabizi well enough to be a fair comparison? Not tested.
-- [ ] Does the small model run fast enough on the 16 GB laptop for daily work?
-- [ ] Is a 4-bit model still fair to call the "9B model" in the headline? State it either way.
+- [x] Does Nemotron 3 Ultra handle Arabic and Arabizi well enough to be a fair comparison? Yes. It passed all 30 such hidden tasks.
+- [x] Does the small model run fast enough on the 16 GB laptop for daily work? About 30 seconds for each customer.
+- [x] Is a 4-bit model still fair to call the "9B model" in the headline? Yes, and the README and the page say it is 4-bit.
 - [x] Are 50 tasks enough? No. At a 70% score the margin is about 13 points with 50 tasks and 6 with 200, so Rami chose 200.
 - [x] How are 200 tasks split and repeated? 50 for building, 150 hidden, one try each. Approved by Rami on 2026-12-25.
 
@@ -115,4 +115,4 @@ After milestone 3: above 90% success, make the tasks harder. Below 10%, look for
 | Rami cannot explain part of the code | Medium | High | Simple code; every decision recorded with the rejected alternative |
 
 ---
-*Status: DRAFT — requirements only. Implementation planning pending via /plan.*
+*Status: built. Still to do: publish the page.*

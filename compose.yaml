@@ -1,0 +1,36 @@
+# docker compose up            the page, on http://localhost:8080
+# docker compose run --rm tests
+# docker compose run --rm agent --out out run quick --task refund-day-30 --trials 1
+x-app: &app
+  build: .
+  image: small-model-big-reliability
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+
+services:
+  page:
+    <<: *app
+    init: true
+    ports: ["127.0.0.1:8080:8080"]
+
+  tests:
+    <<: *app
+    profiles: [tools]
+    network_mode: none
+    command: pytest -q -p no:cacheprovider
+
+  # The model stays outside: on a Mac, a container cannot use the graphics chip. Ollama must run on this computer.
+  agent:
+    <<: *app
+    profiles: [tools]
+    entrypoint: [python, -m, bench]
+    env_file: .env.example
+    environment:
+      MODEL_BASE_URL: http://host.docker.internal:11434/v1
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["runs:/app/out"]
+
+volumes:
+  runs:
