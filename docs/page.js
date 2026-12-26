@@ -45,6 +45,18 @@ $("little").addEventListener("click", () => {
   setTimeout(() => { replayClass($("giant"), "hit"); replayClass(document.querySelector(".pow"), "on"); }, 130);
 });
 
+// --- the menu shows where you are ---
+const menu = [...document.querySelectorAll("#menu a")];
+const spy = new IntersectionObserver((seen) => {
+  for (const { target, isIntersecting } of seen) {
+    const link = menu.find((a) => a.hash === `#${target.id}`);
+    if (!isIntersecting) { link.removeAttribute("aria-current"); continue; }
+    link.setAttribute("aria-current", "true");
+    $("menu").scrollTo({ left: link.offsetLeft - $("menu").offsetLeft - 60, behavior: calm ? "auto" : "smooth" });
+  }
+}, { rootMargin: "-45% 0px -54% 0px" });
+for (const link of menu) spy.observe($(link.hash.slice(1)));
+
 function ding() {
   const Audio = window.AudioContext || window.webkitAudioContext;
   if (!Audio) return;
@@ -63,10 +75,21 @@ function ding() {
 
 // --- 2. the fight ---
 const SIDES = [
-  { key: "none", name: "Small model, alone", lit: "#B9CBFF", won: (c) => c.none.passed },
-  { key: "all", name: "Small model, with layers", lit: "#6D90FF", won: (c) => c.all.passed },
-  { key: "large", name: "The giant, alone", lit: "#FF5A4D", won: (c) => c.large },
+  { key: "none", name: "Small model, alone", lit: "#B9CBFF", ink: "#7C95E8", won: (c) => c.none.passed },
+  { key: "all", name: "Small model, with layers", lit: "#6D90FF", ink: "#2450E8", won: (c) => c.all.passed },
+  { key: "large", name: "The giant, alone", lit: "#FF5A4D", ink: "#C9241B", won: (c) => c.large },
 ];
+$("short").textContent = `Alone, the small model served ${percent(scores.none.success)} of the customers correctly. With six helpers and checks around it, called layers, it reached ${percent(scores.all.success)}. The giant got ${percent(scores.large.success)}.`;
+for (const { key, name, ink } of SIDES) {
+  const row = el("li"), track = el("span", "track"), fill = el("i");
+  row.style.setProperty("--fill", ink);
+  fill.style.width = `${scores[key].success * 100}%`;
+  track.append(fill);
+  row.append(el("span", "who", name), track, el("b", "", percent(scores[key].success)));
+  $("score-bars").append(row);
+}
+onceSeen($("score-bars"), () => $("score-bars").classList.add("go"));
+
 const boards = SIDES.map((side) => {
   const row = el("div", "board"), info = el("div"), seats = el("div", "seats");
   row.style.setProperty("--lit", side.lit);
@@ -169,8 +192,10 @@ const bars = FOULS.map(([key, name]) => {
   return { key, bar, count };
 });
 const most = Math.max(...FOULS.flatMap(([key]) => ladder.map((rung) => rung[key])));
-let shownScore = 0;
+let shownScore = 0, worn = 0;
 function wear(n) {
+  worn = n;
+  $("next-layer").textContent = n === ladder.length - 1 ? "Take it all off" : `Put on layer ${ladder[n + 1].layers.at(-1)}`;
   const rung = ladder[n], from = shownScore, to = Math.round((rung.passed / rung.runs) * 100), start = performance.now();
   shownScore = to;
   (function count(now) {
@@ -191,12 +216,13 @@ ladder.forEach((rung, n) => {
   const [name, does, did] = LAYERS[layer] || ["Nothing on", "The plain model with the store's rules and basic tools.", "A fair start: it already gets most of them right."];
   button.type = "button";
   what.append(does, el("span", "did", did));
-  button.append(el("span", "n", layer ?? 0), el("span", "name", name), what);
+  button.append(el("span", "n", layer ?? 0), el("span", "name", name), el("span", "pct", percent(rung.passed / rung.runs)), what);
   button.addEventListener("click", () => wear(n));
   item.append(button);
   $("ladder-steps").append(item);
 });
 wear(0);
+$("next-layer").addEventListener("click", () => wear((worn + 1) % ladder.length));
 
 // --- 4. the replays ---
 const PROBLEMS = {
@@ -363,6 +389,7 @@ const CAST = [
   ["ink", "The record book", "SQLite", "No. 1", "most used database", "The most used database engine in the world, says its maker. Every customer gets a fresh copy of the store, and the referee checks what really changed in it.", "https://www.sqlite.org/mostdeployed.html"],
   ["ink", "The referee", "Code, not AI", "2,300+", "automatic tests", "A program compares the store's database with the right answer. The tests check that program on known passes and failures, and need no model and no key."],
 ];
+const GROUPS = { blue: "The fighters", gold: "The data", ink: "The tools" }; // a heading goes above the first card of each
 for (const [corner, role, name, count, unit, story, link] of CAST) {
   const card = el("div", `card ${corner}`), flip = el("button", "face front"), back = el("div", "face back");
   flip.type = "button";
@@ -394,14 +421,18 @@ for (const [corner, role, name, count, unit, story, link] of CAST) {
   const inner = el("div", "inner");
   inner.append(flip, back);
   card.append(inner);
-  $("cards").append(card);
+  if (GROUPS[corner]) {
+    $("cards").append(el("h3", "", GROUPS[corner]), el("div", "cards"));
+    delete GROUPS[corner];
+  }
+  $("cards").lastChild.append(card);
 }
 
 // --- 5. the decision ---
 const points = (share) => { const n = Math.round(share * 100); return n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0"; };
 const [low, high] = gap.interval;
 $("stamp").textContent = "It holds its own";
-$("ruling").textContent = `Yes. The small model with its layers scored ${percent(scores.all.success)}, the giant ${percent(scores.large.success)}. The same small model alone got ${percent(scores.none.success)}. The gap is ${points(gap.points)} points, and with 150 customers it could really be anywhere from ${points(low)} to ${points(high)}. All of that is inside the 10-point limit I set before anyone threw a punch.`;
+$("ruling").textContent = `Yes. The small model with its layers scored ${percent(scores.all.success)}, the giant ${percent(scores.large.success)}. The same small model alone got ${percent(scores.none.success)}. The gap is ${points(gap.points)} points, and with 150 customers it could really be anywhere from ${points(low)} to ${points(high)}. All of that is inside the 10-point limit.`;
 const tally = (test, side) => { const group = cases.filter(test); return `${group.filter(side.won).length} of ${group.length}`; };
 const inArabizi = same("language", "arabizi"), others = (c) => !inArabizi(c);
 for (const side of [SIDES[1], SIDES[2]]) {
@@ -411,16 +442,16 @@ for (const side of [SIDES[1], SIDES[2]]) {
   $("weak").append(row);
 }
 const LIMITS = [
-  "The cases may be too easy. I kept only clearly worded messages, and the giant scored 99%. Harder ones could open a bigger gap.",
-  "The referee checks actions and amounts, not every sentence. All three often promised that a refund takes a few days (small with layers 21 of 40, giant 19 of 42). The store never said that.",
-  "Most of the gain is one habit fixed. Alone, the small model kept passing customers to a human instead of telling them no.",
-  "The giant had no layers. With them it could hardly score higher here, but on harder cases it might.",
-  "It's one invented store with short requests. A real store is messier.",
-  "Each customer was served once per fighter, so a lucky or unlucky try counts.",
-  "Only 14 customers write in Arabizi and 16 in Arabic. That shows a weak spot, not its exact size.",
-  "The giant answered faster, in about 5 seconds against 31. But it ran in a data centre and the small one on a laptop.",
+  ["It may be too easy", "I kept only clearly worded messages, and the giant scored 99%. Harder ones could open a bigger gap."],
+  ["The referee misses words", "It checks actions and amounts, not every sentence. All three often promised that a refund takes a few days (small with layers 21 of 40, giant 19 of 42). The store never said that."],
+  ["Mostly one habit fixed", "Alone, the small model kept passing customers to a human instead of telling them no."],
+  ["The giant had no layers", "With them it could hardly score higher here, but on harder cases it might."],
+  ["One invented store", "Requests are short, and everything is made up. A real store is messier."],
+  ["One try each", "Each customer was served once per fighter, so a lucky or unlucky try counts."],
+  ["Few Arabic speakers", "Only 14 customers write in Arabizi and 16 in Arabic. That shows a weak spot, not its exact size."],
+  ["The giant was faster", "About 5 seconds against 31. But it ran in a data centre, and the small one on a laptop."],
 ];
-$("limits").append(...LIMITS.map((line) => el("li", "", line)));
+$("limits").append(...LIMITS.map(([title, line]) => { const item = el("li", "", line); item.prepend(el("strong", "", title)); return item; }));
 
 const canvas = $("hist"), pen = canvas.getContext("2d"), gaps = cases.map((c) => c.all.passed - c.large);
 canvas.setAttribute("aria-label", `Chart of the gap in 4,000 replays. The middle 95% lie between ${points(low)} and ${points(high)} points. The limit was −10.`);
