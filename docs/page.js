@@ -382,14 +382,8 @@ const CAST = [
   ["gold", "The customers", "Bitext", "136,000", "downloads", "26,872 customer service messages, partly machine-made. Most English requests here come from it. A rule kept the clear ones, so they're easier than real mail.", "https://huggingface.co/datasets/bitext/Bitext-customer-support-llm-chatbot-training-dataset"],
   ["gold", "The tricksters", "AgentDojo", "1,200", "GitHub stars", "A security test from ETH Zurich that hides orders inside the data an agent reads. I hid its attack wording in delivery addresses to see who falls for it.", "https://github.com/ethz-spylab/agentdojo"],
   ["gold", "The locals", "Arabic and Arabizi", "40", "messages", "I found no public support dataset in Lebanese Arabic. So an AI drafted these, and I checked and approved every one before it counted."],
-  ["ink", "The gym", "Ollama", "191,000", "GitHub stars", "One of the most popular ways to run open models on your own computer. The version and the exact model file are saved with every result.", "https://github.com/ollama/ollama"],
-  ["ink", "The trainer", "Plain Python", "0", "agent frameworks", "The agent's loop is plain Python, without LangChain or anything like it. Every step can be read, tested and explained."],
-  ["ink", "The travel case", "Docker", "73,000", "GitHub stars", "Packs the page, the tests and the agent so they run the same on any computer. The model stays outside, because on a Mac a container can't use the graphics chip.", "https://github.com/moby/moby"],
-  ["ink", "The quick hands", "uv", "94,000", "GitHub stars", "Installs Python and the one package the tests need, in exact versions, in seconds.", "https://github.com/astral-sh/uv"],
-  ["ink", "The record book", "SQLite", "No. 1", "most used database", "The most used database engine in the world, says its maker. Every customer gets a fresh copy of the store, and the referee checks what really changed in it.", "https://www.sqlite.org/mostdeployed.html"],
-  ["ink", "The referee", "Code, not AI", "2,300+", "automatic tests", "A program compares the store's database with the right answer. The tests check that program on known passes and failures, and need no model and no key."],
 ];
-const GROUPS = { blue: "The fighters", gold: "The data", ink: "The tools" }; // a heading goes above the first card of each
+const GROUPS = { blue: "The fighters", gold: "The data" }; // a heading goes above the first card of each
 for (const [corner, role, name, count, unit, story, link] of CAST) {
   const card = el("div", `card ${corner}`), flip = el("button", "face front"), back = el("div", "face back");
   flip.type = "button";
