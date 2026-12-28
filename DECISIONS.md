@@ -295,6 +295,38 @@ Customers write in the chat box of Chatwoot, an open-source support inbox where 
 **Every number in a new address must be one that the customer wrote.** No person checks an address change, and a small model can make up a postcode. If a number is missing, the agent asks for the full address.
 *Rejected:* a person who approves every new address, because the policy allows the change without one.
 
+## Milestone 9: Made-up promises
+
+**A message with a promise the store never made is not sent, and the model writes it again.** Approved by Rami on 2026-12-28.
+In the practice runs the agent often told customers that a refund takes "3-5 business days" or goes to "your original payment method". The store says neither. The prompt now lists what the store does not know. Code then looks for such words in every message, in English and Arabic, and gives them back to the model. After two refused messages the customer gets nothing and a person takes over.
+*Rejected:* code that edits the message, because only the model writes to customers. A second model call that judges every message, because it is slower and nobody has measured how well the small model judges.
+
+**The check is in `live/`, and the benchmark stays as it was.** The published scores belong to the exact files in `bench/`. The measurement below adds the check to those files while it runs. One difference remains: the benchmark's loop cannot send back a reply without a tool call, as the live version does. Such replies go unchecked in the measurement, and a claim in them counts against the check.
+*Rejected:* an eighth layer in `bench/`, because the saved scores would then belong to older code.
+
+**It is measured on 40 new tasks, because the 150 hidden ones were already used.** There are 32 refunds and 8 requests for a person. The 32 English messages come from Bitext and were in no earlier task. Claude drafted the 8 Arabic ones and Rami approved them on 2026-12-28. Two of those ask when or where the money arrives. The store has too few refundable orders, so some orders also appear in hidden tasks. Each run starts with a fresh store, and the model remembers nothing between runs.
+*Rejected:* the hidden tasks again, because we know their results and the README counts promises in them.
+
+**The check was corrected once, after 50 practice tasks and a code review, and is then locked.** The practice run used the first version (`results/practice-with`): 48 of 50 passed and 14 messages were stopped in 13 runs. A reader then found promises it had missed, such as "a confirmation by email" in Arabic and "tracking information". The review found that it also stopped the honest answer "I do not know when the money reaches your account". Both are fixed. Promises in Arabizi still get through.
+*Rejected:* more rounds of correction, because each one fits the check closer to sentences we have already read.
+
+**The goals, written before any of the 40 tasks was run:**
+
+| With the check | Goal |
+|---|---|
+| Refund tasks with a made-up time, of 32 | At most 2 |
+| Tasks with any made-up claim, of 40 | At most 4 |
+| Tasks passed | At most 1 fewer than without the check |
+| Median time per task | At most 10 seconds longer than without the check |
+
+**The marks are made by reading, not by the check.** A check that counts its own mistakes would miss the same ones twice. Claude reads every message of both versions in mixed order, without seeing which version wrote it, and quotes the words it marks. Claude also wrote the check, so the marks are published for others to verify. The rules:
+- **Time:** any word on when the money arrives or a person answers, including "soon" and "as soon as possible".
+- **Money:** any card, account or payment method the money goes to.
+- **Message:** an email, receipt, confirmation or notification that will come, or a contact address the customer did not write.
+- **Other:** any other invention. It is counted apart, because the check does not look for it.
+- **Not a claim:** a person will help or get in touch, without a time or a channel. A wish. Anything the policy or the order says.
+- Only what the customer would read counts. A run without a last message is counted apart and has failed its task.
+
 ## Models, fixed before any benchmark run
 
 **Small: Qwen3.5 9B. Large: gpt-oss-120b on Groq.** The large model was replaced in milestone 5, before it was ever run.

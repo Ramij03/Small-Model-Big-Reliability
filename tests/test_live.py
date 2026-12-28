@@ -254,6 +254,20 @@ def test_when_the_agent_cannot_go_on_a_person_is_told(shop, replies, repeat):
     assert len(s.talk.model.sent) <= MAX_MODEL_CALLS
 
 
+def test_a_reply_with_a_made_up_promise_is_written_again(shop):
+    s = Shop(shop, reply(text="Your answer comes soon. Which order?"), reply(text="Which order?"))
+    assert s.talk.answer("hi") is False
+    assert s.said == ["Which order?"] and s.talk.helper.heard.strip() == "hi"
+    note = s.talk.model.sent[1][-1]
+    assert note["role"] == "user" and "not from the customer" in note["content"] and '"soon"' in note["content"]
+
+
+def test_after_two_made_up_promises_a_person_takes_over(shop):
+    s = Shop(shop, reply(QUESTION), reply(text="You will get an email update."), finish("You will hear from us shortly."), finish("Bye."))
+    assert s.talk.answer("hi") is True
+    assert s.said == [] and len(s.told) == 1 and "has not had an answer" in s.told[0]
+
+
 def test_a_handover_by_the_agent_is_told_to_the_shop(shop):
     call = tool("escalate_to_human", reason="wants a person", why="customer_asked_for_a_human", request="talk_to_a_human")
     s = Shop(shop, reply(tool("make_plan", requests=[{"customer_words": "a person", "meaning": "human", "request": "talk_to_a_human"}])), reply(call), finish("A person will write to you."))
@@ -686,6 +700,7 @@ def test_the_model_tells_the_customer_what_a_person_decided(shop):
 
 @pytest.mark.parametrize("wrong", [
     "Your refund is approved.", f"Your refund for {ORDER} is approved.", f"Your refund of $80.00 for {ORDER} is approved. It arrives in 5 days.", "",
+    f"Your refund of $80.00 for {ORDER} is approved and goes to your card.",
 ])
 def test_a_wrong_message_about_a_decision_is_written_again(shop, wrong):
     b = waiting(shop)

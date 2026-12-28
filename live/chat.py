@@ -12,7 +12,8 @@ from bench.agent import (
     CONFUSED, MAX_MODEL_CALLS, MAX_SECONDS, POLICY, PROMPT, TOOL_DESCRIPTIONS, _for_history, _parse, visible,
 )
 from bench.client import ModelError, RejectedOutput
-from bench.layers import AVAILABLE, Blocked, Layers, _order_id, _western_digits
+from bench.layers import AVAILABLE, Blocked, _order_id, _western_digits
+from live.promises import CheckedLayers, made_up
 from live.shop import ShopError, copy_order, split_address
 from store.tools import TOOLS, ToolError, _check_inputs, call
 
@@ -29,8 +30,8 @@ Does it tell the customer that the shop approved the refund, or that the shop re
 TRIES = 3
 
 
-class LiveLayers(Layers):
-    """The measured layers, plus one last step: a call that passed them all goes to the shop before the local copy."""
+class LiveLayers(CheckedLayers):
+    """The measured layers and the check on promises, plus one last step: a call that passed them all goes to the shop before the local copy."""
 
     def __init__(self, shop, today, pay_back):
         super().__init__(AVAILABLE, shop.connect(), today.isoformat(), TOOL_DESCRIPTIONS)
@@ -102,7 +103,7 @@ def write_decision(model, langfuse, words, order_id, cents, approved):
     messages = [{"role": "system", "content": DECISION + facts}, {"role": "user", "content": words}]
     for seed in random.sample(range(2**31), TRIES):  # the same seed would give the same wrong message
         text = ask("tell the decision", messages, seed)
-        if not _names(text, order_id, cents if approved else None):
+        if not _names(text, order_id, cents if approved else None) or made_up(text, words):
             continue
         # The check never sees the customer's words, so they cannot talk it into a yes.
         meaning = ask("check the decision", [{"role": "system", "content": CHECK}, {"role": "user", "content": text}], seed)
@@ -167,11 +168,15 @@ class Conversation:
                         break  # a call after `finish` must not reach the shop
                 if calls:
                     continue  # text beside a call may claim something that the call then did not do
-                if text and not cut_off:
+                refused = None if cut_off else self.helper.refuse_reply(text)
+                if refused:
+                    self.langfuse.start_observation(name="stopped by promises", as_type="guardrail", output=self.helper.blocked[-1]).end()
+                if text and not cut_off and not refused:
                     said = text
                     self.say(text)
                 else:
-                    self.messages.append({"role": "user", "content": CONFUSED})
+                    note = f"[This is from the shop's system, not from the customer. {refused}]" if refused else CONFUSED
+                    self.messages.append({"role": "user", "content": note})
             trace.update(output=self.last_said)  # what the customer read
         return over
 

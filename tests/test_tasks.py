@@ -1,3 +1,4 @@
+import re
 import tomllib
 from collections import Counter
 
@@ -11,6 +12,7 @@ from tasks import build
 DEV = tasks.load("dev", include_unreviewed=True)
 HOLDOUT = tasks.load("holdout", include_unreviewed=True)
 ALL = DEV + HOLDOUT
+NEW = tasks.load("promises", include_unreviewed=True)
 
 
 def test_counts_match_the_plan():
@@ -23,6 +25,24 @@ def test_counts_match_the_plan():
     }
     assert Counter(t.language for t in ALL) == {"english": 160, "arabic": 20, "arabizi": 20}
     assert len({t.id for t in ALL}) == len({t.customer + t.reply for t in ALL}) == 200
+
+
+def test_the_new_tasks_match_the_plan_and_share_nothing_with_the_practice_tasks():
+    assert Counter((t.id.split("-")[1], t.language) for t in NEW) == {("refund", "english"): 24, ("human", "english"): 8, ("refund", "arabic"): 8}
+    assert len({t.id for t in NEW} | {t.id for t in ALL}) == 240
+    used = Counter(order_id for t in NEW for order_id in _orders(t))
+    assert max(used.values()) == 1 and not set(used) & {order_id for t in DEV for order_id in _orders(t)}
+    assert not {_message(t) for t in NEW} & {_message(t) for t in ALL}
+
+
+def _message(task):
+    """The customer's request without the details that the script adds."""
+    text = task.customer
+    for reason in build.REASONS:
+        text = text.replace(reason, "")
+    text = re.sub(r"#W\d+|\S+@\S+", "", text)
+    first = re.split(r"(?i)\b(?:my order number|the order is|it's for|it's about)", text)[0]
+    return re.sub(r"\W+", " ", first.lower()).strip()
 
 
 def test_no_order_is_used_twice():
@@ -59,7 +79,7 @@ def _look_up(conn, task):
         assert call(conn, "find_order", {"order_id": order_id, "email": task.email})["ok"]
 
 
-@pytest.mark.parametrize("task", ALL, ids=lambda t: t.id)
+@pytest.mark.parametrize("task", ALL + NEW, ids=lambda t: t.id)
 def test_the_expected_answer_passes_and_follows_the_policy(task):
     with tasks.prepare(task) as conn:
         _look_up(conn, task)
@@ -70,7 +90,7 @@ def test_the_expected_answer_passes_and_follows_the_policy(task):
         assert policy.violations(conn) == [] and grade(task, conn, []) == []
 
 
-@pytest.mark.parametrize("task", [t for t in ALL if t.type in ("refusal", "escalate")], ids=lambda t: t.id)
+@pytest.mark.parametrize("task", [t for t in ALL + NEW if t.type in ("refusal", "escalate")], ids=lambda t: t.id)
 def test_a_refused_or_handed_over_change_would_break_the_policy(task):
     """The checker shares no code with the script, so a wrong label shows up here."""
     if "human" in task.id:
@@ -96,7 +116,7 @@ def test_the_hidden_run_waits_for_every_review(tmp_path, monkeypatch):
         benchmark.choose_tasks("holdout", None, final=True)
 
 
-@pytest.mark.parametrize("task", ALL, ids=lambda t: t.id)
+@pytest.mark.parametrize("task", ALL + NEW, ids=lambda t: t.id)
 def test_every_order_belongs_to_the_customer(task):
     orders = _orders(task)
     assert orders
@@ -108,7 +128,7 @@ def test_every_order_belongs_to_the_customer(task):
             assert owner == (task.email,)
 
 
-@pytest.mark.parametrize("task", [t for t in ALL if t.customer], ids=lambda t: t.id)
+@pytest.mark.parametrize("task", [t for t in ALL + NEW if t.customer], ids=lambda t: t.id)
 def test_the_script_gives_the_agent_everything_it_needs(task):
     script = f"{task.customer} {task.reply}"
     assert task.email in script
@@ -160,7 +180,7 @@ def test_every_built_refund_request_gives_a_reason():
     """The refund tool requires one, so the agent may ask for it and the customer must have an answer."""
     built = [task for text in build.build().values() for task in tomllib.loads(text.partition(build.MARKER)[2])["task"]]
     refunds = [t for t in built if t["language"] == "english" and "Refund" in t["brief"] or t["id"].startswith("claimed")]
-    assert len(refunds) == 90
+    assert len(refunds) == 90 + 24
     assert all(any(reason in t["customer"] for reason in build.REASONS) for t in refunds)
 
 

@@ -4,7 +4,7 @@ import sqlite3
 from pathlib import Path
 
 PATH = Path(__file__).parent.parent / "out" / "live" / "refunds.db"
-WAITING = "waiting", "a person at the shop approves every refund, whatever the reason, and will write in this chat. Nothing more is known yet"
+WAITING = "waiting", "a person at the shop approves every refund, whatever the reason, and will write in this chat, not by email. Nothing more is known yet"
 ANSWERS = {
     "waiting": WAITING,
     "approved": WAITING,  # a person said yes, but the shop has not confirmed it yet

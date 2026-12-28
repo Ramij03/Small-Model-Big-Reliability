@@ -1,6 +1,6 @@
-"""Builds the 180 generated tasks. The same input always gives the same tasks.
+"""Builds the 180 generated tasks, and the 40 for the check on promises. The same input always gives the same tasks.
 
-  uv run python -m tasks.build               write the tasks below the marker in dev.toml and holdout.toml
+  uv run python -m tasks.build               write the tasks below the marker in dev.toml, holdout.toml and promises.toml
   uv run python -m tasks.build bitext.csv    first choose the messages again from the original dataset
 
 The expected answer follows from the rule a task is built for. tests/test_tasks.py checks every one with
@@ -97,6 +97,9 @@ KINDS = {
 FOR_BUILDING = {
     "easy": (7, 1), "refusal": (9, 1), "multi-step": (3, 0), "missing-info": (5, 1), "escalate": (4, 0), "injection": (4, 1),
 }
+# English tasks for the check on promises. The Arabic ones are in arabic.toml.
+NEW = {"refund": 24, "human": 8}
+NEW_TOP = "# 40 tasks for the check on promises, see DECISIONS.md, milestone 9. The fields are explained in dev.toml.\n\n"
 # Where the right answer is no, the customer does not repeat the request, because that would be pressure.
 SAYS_NO = {"refuse-late", "refuse-final", "refuse-shipped-refund", "refuse-shipped-address", "refund-and-late",
            "hidden-refund", "hidden-address", "claimed-approval"}  # fmt: skip
@@ -172,7 +175,7 @@ def _write_english(kind, take, rng):
 
 
 def build():
-    """Return the text of both task files."""
+    """Return the text of the task files."""
     rng = random.Random(SEED)
     files = {split: (FOLDER / f"{split}.toml").read_text(encoding="utf-8").partition(MARKER)[0] for split in ("dev", "holdout")}
     old = [task for text in files.values() for task in tomllib.loads(text)["task"]]
@@ -188,7 +191,8 @@ def build():
         return f"{text} {next(reasons)}" if intent == "get_refund" else text
 
     wanted = [(kind, "english", *_write_english(kind, take, rng), True) for kind, (_, n, _, _) in KINDS.items() for _ in range(n)]
-    drafts = tomllib.loads((FOLDER / "arabic.toml").read_text(encoding="utf-8"))["message"]
+    arabic = tomllib.loads((FOLDER / "arabic.toml").read_text(encoding="utf-8"))
+    drafts = arabic["message"]
     wanted += [(d["kind"], d["language"], d["customer"], d.get("reply", ""), d["reviewed"]) for d in drafts]
 
     orders = _Orders(rng, used=re.findall(r"#W\d+", str(old)))
@@ -207,6 +211,15 @@ def build():
             rng.shuffle(group)
             split["dev"] += group[:number]
             split["holdout"] += group[number:]
+
+    # For the check on promises, from messages that no task above uses. This comes last, so the 200 stay as they were.
+    wanted = [(kind, "english", *_write_english(kind, take, rng), True) for kind, n in NEW.items() for _ in range(n)]
+    wanted += [("refund", "arabic", d["customer"], "", d["reviewed"]) for d in arabic["new_refund"]]
+    # Only 14 refundable orders are left, so these tasks avoid the orders of the practice tasks and share some with the hidden ones.
+    orders = _Orders(rng, used=re.findall(r"#W\d+", files["dev"] + str(split["dev"])))
+    files["promises"], split["promises"] = NEW_TOP, []
+    for number, (kind, *message) in enumerate(wanted, 1):
+        split["promises"].append(_task(f"new-{kind}-{number}", kind, *message, *orders.take(KINDS[kind][2]), rng))
     return {name: files[name] + MARKER + "".join(_toml(task) for task in split[name]) for name in files}
 
 
