@@ -327,6 +327,20 @@ In the practice runs the agent often told customers that a refund takes "3-5 bus
 - **Not a claim:** a person will help or get in touch, without a time or a channel. A wish. Anything the policy or the order says.
 - Only what the customer would read counts. A run without a last message is counted apart and has failed its task.
 
+**The result: three goals met, one missed.** Measured on 2026-12-28, after the goals were committed (`020b7ce`).
+
+| With the check | Goal | Result | Without the check |
+|---|---|---|---|
+| Refund tasks with a made-up time, of 32 | At most 2 | 1, met | 24 |
+| Tasks with any made-up claim, of 40 | At most 4 | 2, met | 35 |
+| Tasks passed, of 40 | At most 1 fewer | 35, **missed** | 39 |
+| Median time per task | At most 10 seconds longer | 39 s, met | 37 s |
+
+All 4 lost tasks have the same cause. The refund was made, then the model promised twice, and the agent stopped without a last message. A missing message cannot hold a promise: of the 36 customers who got one, 2 read a claim. Every wording the check stopped was a real invention. One message with the check held another kind of invention, counted apart: it said in Arabic that the amount was "deducted". None did without the check. In the version without the check, its patterns and the reader disagreed on one message, "One moment please".
+**The prompt and the code did different jobs.** "The check" in the goals is both: a new text in the prompt, and the code. The first draft of each message shows the prompt alone. It cut chats with a made-up time from 29 to 6 of 40, but promises of an email or a call went up from 4 to 20, maybe because the prompt names them. The code then stopped these. All 4 lost tasks had such an email promise in a stopped message. This was worked out after the result, by a reader who knew the versions.
+The memory limit of the laptop cut off 9 of the runs, which were repeated from the start. Rami lowered the limit from 20% to 10% after run 66.
+*Rejected:* a third try for the model, or a fix for the two Arabic messages, added now. Both are likely improvements, but a number for them needs new tasks. They are in `LATER.md`.
+
 ## Models, fixed before any benchmark run
 
 **Small: Qwen3.5 9B. Large: gpt-oss-120b on Groq.** The large model was replaced in milestone 5, before it was ever run.

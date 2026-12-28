@@ -2,7 +2,7 @@
 
 **Source PRD**: [small-model-big-reliability.prd.md](../prds/small-model-big-reliability.prd.md), a new milestone 9
 **Complexity**: Medium
-**Status**: Approved by Rami on 2026-12-28
+**Status**: Built and measured on 2026-12-28. Three goals met, one missed
 
 ## Summary
 The agent tells customers things the store never said, most often that a refund takes "3-5 business days". Add a check that stops such a message before the customer gets it and makes the model write it again. Then measure it on new tasks that the agent has never seen.
@@ -80,7 +80,7 @@ A missed goal is published as missed.
 | Other inventions, such as "we may ask for photos" | Medium | Only the instruction covers them. Counted and reported |
 
 ## Acceptance
-- [ ] The 40 tasks were run once for each version, after the goal was written down
-- [ ] The README shows the result, also if the goal was missed
-- [ ] The published benchmark files are unchanged
+- [x] The 40 tasks were run once for each version, after the goal was written down
+- [x] The README shows the result, also if the goal was missed
+- [x] The published benchmark files are unchanged
 - [ ] All tests pass here and on GitHub

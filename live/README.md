@@ -2,7 +2,7 @@
 
 A customer writes in the chat box of a WooCommerce shop. The agent looks up the order, changes an address or asks for a refund. A person approves each refund in Chatwoot and can take over any chat. Langfuse records every step.
 
-Everything runs on your computer except Langfuse. The orders are made up, and no payment company is connected, so no money moves. The scores in the main README belong to the benchmark. Nobody has measured this version.
+Everything runs on your computer except Langfuse. The orders are made up, and no payment company is connected, so no money moves. The scores in the main README belong to the benchmark. Nobody has measured this version as a whole. Its check on made-up promises was measured on the benchmark's store, see the main README.
 
 You need a computer with 16 GB of memory, Docker with 3 GB of it, [uv](https://docs.astral.sh/uv/), [Ollama](https://ollama.com) and a free [Langfuse](https://langfuse.com) account. Run every command in the main folder of the project.
 
@@ -66,7 +66,7 @@ uv run --env-file .env.live python -m live.bot
 
 Write to the agent at http://localhost:8000 and watch the inbox at http://localhost:3000. When a refund waits, open its chat, choose **Private Note** and write `approve #123` or `deny #123`. The model then tells the customer, so it must be running when you decide. If it cannot, a note says that the customer has not been told, and you can write the same note again.
 
-Only the model writes to customers. When the agent or the model is off, the chat goes to a person and the customer gets no reply until that person writes.
+Only the model writes to customers. A message that promises something the store never said is not sent, and the model writes it again. After two such messages the chat goes to a person. When the agent or the model is off, the chat goes to a person and the customer gets no reply until that person writes.
 
 Close other large apps first. On a 16 GB laptop, free memory fell to 13% while the model was working.
 

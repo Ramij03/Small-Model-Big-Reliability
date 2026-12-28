@@ -6,6 +6,8 @@ I built a customer support agent for an invented online store. A small model on 
 
 **Answer: yes, on these tasks.** With the layers, the small model came within 10 points of the large one, a limit I fixed before any test. It has one clear weak spot: Arabizi.
 
+**A passed task was not always a good answer.** Reading the passed runs, I found the agent telling customers things the store never said, such as "3-5 business days". I built a fix and measured it on 40 new tasks: refund chats with a made-up time fell from 24 of 32 to 1. It also cost something: [4 customers got no last message](#fixing-the-made-up-promises).
+
 [**Watch the fight**](https://ramij03.github.io/Small-Model-Big-Reliability/): an interactive page where you can replay all 150 customers.
 
 ![The project page: a tiny blue boxer facing a giant red one, drawn to scale](docs/poster.jpg)
@@ -73,8 +75,53 @@ uv run pytest tests/test_readme.py                          # checks this README
 ## What failed
 
 - **Arabizi.** All 6 misses with the layers were in Arabizi, which is Arabic typed with Latin letters and numbers. The small model passed 8 of 14 there and 136 of 136 in English and Arabic. The large model passed all 14. In "bade raj3o w estarje3 masare" (I want to return it and get my money back) it saw a change of address. The layers then followed the wrong plan carefully. They fix how the model behaves, not what it understands.
-- **Made-up promises.** All three versions often told the customer that a refund takes a few days. The store has no such rule. The small model did it in 26 of 43 refund runs alone and 21 of 40 with layers, the large model in 19 of 42, counted from its saved answers, which are not published. The grader checks actions and amounts, not every sentence, so these runs still count as passed. I found this by reading passed runs after the test.
+- **Made-up promises.** All three versions often told the customer that a refund takes a few days. The store has no such rule. The small model did it in 26 of 43 refund runs alone and 21 of 40 with layers, the large model in 19 of 42, counted from its saved answers, which are not published. The grader checks actions and amounts, not every sentence, so these runs still count as passed. I found this by reading passed runs after the test. [The fix](#fixing-the-made-up-promises) came later and is measured on new tasks.
 - **Two tasks got worse.** The model alone passed `human-10` and `over-limit-12`, and failed them with the layers.
+
+## Fixing the made-up promises
+
+The live version has a fix in two parts:
+
+1. **The prompt** lists what the store never said, such as when the money arrives, and tells the model to say that it does not know.
+2. **A check in code** reads every message in English and Arabic. If it finds such a promise, the message is not sent and the model writes it again. After two such messages the agent stops and a person takes over. The code never edits a message.
+
+I measured it on 40 new tasks, 32 refunds and 8 requests for a person, once with the fix and once without. I committed the goals before the first run.
+
+| | Without the fix | With the fix | Goal | Met? |
+|---|---|---|---|---|
+| Refund chats with a made-up time | 24 of 32 | 1 of 32 | at most 2 | yes |
+| Chats with any made-up promise | 35 of 40 | 2 of 40 | at most 4 | yes |
+| Tasks passed | 39 of 40 | 35 of 40 | at most 1 fewer | **no** |
+| Median time | 37 s | 39 s | at most 10 s more | yes |
+| Customer got no last message | 0 | 4 | | |
+
+**Why one goal was missed.** The check stopped a message in 26 of the 40 chats. In 22 of them the model then wrote one without the promise. In the other 4 it promised again and the agent stopped. The refund was made, but nobody told the customer. In the live version a person gets a note to write to them. A better ending needs new tasks to measure, so it is in [LATER.md](LATER.md) and not in these numbers.
+
+**What each part did.** The first draft of each message shows the prompt alone, before the check stepped in:
+
+| Chats with a promise about, of 40 | Without the fix | First draft, new prompt | What customers read |
+|---|---|---|---|
+| How soon | 29 | 6 | 1 |
+| Which card or account | 30 | 13 | 2 |
+| An email or a call | 4 | 20 | 0 |
+| **Any of these** | 35 | 28 | 2 |
+
+The prompt alone was not enough. It removed most made-up times, but promises of an email went up, maybe because the prompt names them. The check caught those. I made this table after I knew the result, so it is an explanation, not a second test.
+
+**How far to trust these numbers**
+
+- **An AI counted.** Claude, which also wrote the fix, marked all 76 messages in mixed order with the version hidden. The wording often gives the version away, so the test is only partly blind. The 26 stopped first drafts were marked later, with the version known. Every mark quotes the exact words, in [`promises-marks.json`](results/promises-marks.json) and [`promises-first-drafts.json`](results/promises-first-drafts.json).
+- **Silence hides promises.** Counting only customers who got a last message, 2 of the 36 read a promise, and 1 of 28 refund customers read a made-up time.
+- **The check knows wordings, not meaning.** Two Arabic messages got through with "to the original payment method". It does not cover Arabizi, and these tasks have none.
+- **One message with the fix held another kind of invention:** it said in Arabic that the amount was "deducted". None did without the fix. The check does not look for these.
+- **One task failed in both versions.** A customer wrote in Arabic that they want a refund because they changed their mind. The model took it as no longer wanting the refund.
+- **Nine runs were repeated.** My laptop's memory limit cut them off, and they started again from the beginning. After run 66 of 80 I lowered the limit, and no run was cut off after that.
+- **It is a small test on the invented store,** with each task tried once. The fix has not been run in the live shop yet.
+
+```bash
+uv run python -m live.measure result    # prints the first table again, without a model
+uv run pytest tests/test_readme.py      # checks both tables against the saved runs
+```
 
 ## The layers
 
@@ -145,7 +192,7 @@ The agent looks up orders and changes addresses in the shop. It cannot refund by
 
 All 7 messages the customers got match what Langfuse recorded from the model.
 
-**What it doesn't show.** The scores above belong to the test, and nobody has measured the live version. Three chats show that the parts work together, not how often the model is right. In one of them it told the customer to expect an email, which nobody sends. In an earlier chat it said that the shop may ask for photos, which nobody had said. Before this, I tried the connections with prepared replies in place of the model, and three real chats were cut off by the memory limit I set for my laptop. The orders are made up, and no payment company is connected, so no money moves.
+**What it doesn't show.** The scores above belong to the test, and nobody has measured the live version. Three chats show that the parts work together, not how often the model is right. In one of them it told the customer to expect an email, which nobody sends. The [fix for such promises](#fixing-the-made-up-promises) came after these chats. In an earlier chat it said that the shop may ask for photos, which nobody had said. Before this, I tried the connections with prepared replies in place of the model, and three real chats were cut off by the memory limit I set for my laptop. The orders are made up, and no payment company is connected, so no money moves.
 
 How to set it up: [live/README.md](live/README.md).
 
@@ -162,7 +209,7 @@ How to set it up: [live/README.md](live/README.md).
 | [Docker](https://github.com/moby/moby) | Runs the page, the tests and the agent the same way on any computer | 73,000 GitHub stars |
 | [uv](https://github.com/astral-sh/uv) | Installs Python and the packages in exact versions | 94,000 GitHub stars |
 
-Hugging Face downloads (all time) and GitHub stars, read on 2026-12-26. Nemotron's number adds its two published formats, BF16 and NVFP4. The other 72 tasks were drafted by an AI. I reviewed and approved all 40 in Arabic and Arabizi.
+Hugging Face downloads (all time) and GitHub stars, read on 2026-12-26. Nemotron's number adds its two published formats, BF16 and NVFP4. The other 72 tasks were drafted by an AI. I reviewed and approved all 40 in Arabic and Arabizi. Of the 40 tasks for the check on promises, 32 use other Bitext messages, and 8 in Arabic were drafted by an AI and approved by me.
 
 These are not tau2-bench scores: the rules, tools and tasks are my own. All customers and orders are invented. Sources, licences and changes are in [data/README.md](data/README.md). Bitext sentences, also where they appear in `tasks/`, `results/` and `docs/data.js`, stay under their own licence, CDLA-Sharing 1.0.
 
