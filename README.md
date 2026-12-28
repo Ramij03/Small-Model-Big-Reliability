@@ -97,6 +97,7 @@ Gaps of about 6 points here can be chance. Layers 5, 6 and 7 were improved after
 
 - **The tasks may be too easy.** I kept only clearly worded messages, and the large model scored 99%. Harder tasks could open a bigger gap.
 - **The hidden tasks are new, but not a new kind.** They were made the same way as the practice tasks. Real customers would be more varied.
+- **The customers are scripts, not people.** Their first message and their answers, such as an email address, were prepared before the test. Every reply of the agent came from the model.
 - **The layers hold this store's rules in code.** Another store needs its own rules written again. The large model only read the rules as text.
 - Most of the gain is one habit fixed: passing customers to a human instead of telling them no.
 - The large model had no layers. On harder tasks they might help it too.
@@ -119,6 +120,34 @@ customer message -> agent loop (bench/agent.py) -> model
 ```
 
 The agent is plain Python without an agent framework. Every important choice, with the option I rejected, is in [DECISIONS.md](DECISIONS.md). The full rules are in [SPEC.md](SPEC.md).
+
+## The live version
+
+The test above runs on an invented store inside the code. To try the same agent and layers in a real setup, I connected them to products that shops use. All of it runs on my laptop, except Langfuse.
+
+| Part | Product |
+|---|---|
+| The shop | [WooCommerce](https://woocommerce.com), reached through WordPress's official [MCP server](https://github.com/WordPress/mcp-adapter) |
+| The chat box and the support inbox | [Chatwoot](https://github.com/chatwoot/chatwoot) |
+| A recording of every step | [Langfuse](https://github.com/langfuse/langfuse) |
+
+The agent looks up orders and changes addresses in the shop. It cannot refund by itself: a person approves each refund in the inbox. If the agent fails or is switched off, the chat goes to a person.
+
+**Only the model writes to customers.** There is no greeting and no prepared reply, not even when something fails: then the customer gets nothing, and a private note asks a person to write. Notes to the people at the shop are fixed text.
+
+**What happened when I tried it.** On 28 December 2026 the small model answered three test customers on my laptop:
+
+| Request | Result |
+|---|---|
+| Change the address of an order | The model asked for the email and the new address, and the shop saved it |
+| Refund, order #318 | I approved it in the inbox, the shop recorded it, and the model told the customer |
+| Refund, order #304 | I denied it, nothing was refunded, and the model told the customer |
+
+All 7 messages the customers got match what Langfuse recorded from the model.
+
+**What it doesn't show.** The scores above belong to the test, and nobody has measured the live version. Three chats show that the parts work together, not how often the model is right. In one of them it told the customer to expect an email, which nobody sends. In an earlier chat it said that the shop may ask for photos, which nobody had said. Before this, I tried the connections with prepared replies in place of the model, and three real chats were cut off by the memory limit I set for my laptop. The orders are made up, and no payment company is connected, so no money moves.
+
+How to set it up: [live/README.md](live/README.md).
 
 ## Models, data and tools
 

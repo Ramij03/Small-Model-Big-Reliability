@@ -1,0 +1,86 @@
+# The live version's shop and support inbox, on this computer only. Both are open-source apps.
+# docker compose -f live/compose.yaml up -d
+#   the shop, WooCommerce:   http://localhost:8000
+#   the inbox, Chatwoot:     http://localhost:3000
+name: live
+
+x-chatwoot: &chatwoot
+  image: chatwoot/chatwoot:latest-ce
+  env_file: ../.env.chatwoot
+  environment:
+    RAILS_ENV: production
+    NODE_ENV: production
+    INSTALLATION_ENV: docker
+    FRONTEND_URL: http://localhost:3000
+    ENABLE_ACCOUNT_SIGNUP: "false"
+    DISABLE_TELEMETRY: "true"
+    # Lets Chatwoot call the agent on this computer. It also lets it open other private addresses, so remove it before going online.
+    SAFE_FETCH_ALLOW_PRIVATE_NETWORK: "true"
+    RAILS_LOG_TO_STDOUT: "true"
+    SIDEKIQ_CONCURRENCY: "3"
+    REDIS_URL: redis://redis:6379
+    POSTGRES_HOST: postgres
+    POSTGRES_USERNAME: postgres
+    POSTGRES_DATABASE: chatwoot
+  volumes: ["files:/app/storage"]
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_started }
+
+x-shop: &shop
+  env_file: ../.env.shop
+  environment:
+    WORDPRESS_DB_HOST: shop-db
+    WORDPRESS_DB_NAME: shop
+    WORDPRESS_DB_USER: shop
+    WP_ENVIRONMENT_TYPE: local # allows the agent's key without https, on this computer only
+    CHATWOOT_URL: http://localhost:3000
+    WORDPRESS_CONFIG_EXTRA: define('WP_MEMORY_LIMIT', '256M'); // WooCommerce needs more than the usual 128M
+  volumes: ["shop:/var/www/html", "./chat_box.php:/var/www/html/wp-content/mu-plugins/chat_box.php:ro", ".:/live:ro"]
+  depends_on:
+    shop-db: { condition: service_healthy }
+
+services:
+  shop:
+    <<: *shop
+    image: wordpress:latest
+    ports: ["127.0.0.1:8000:80"]
+
+  # WordPress's command line. It sets the shop up. Runs only when called.
+  wp:
+    <<: *shop
+    image: wordpress:cli
+    user: "33:33" # the user that owns the shop's files
+    profiles: [tools]
+
+  shop-db:
+    image: mariadb:lts
+    env_file: ../.env.shop
+    environment: { MARIADB_DATABASE: shop, MARIADB_USER: shop, MARIADB_RANDOM_ROOT_PASSWORD: "1" }
+    volumes: ["shop-db:/var/lib/mysql"]
+    healthcheck: { test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"], interval: 5s, retries: 20 }
+
+  chatwoot:
+    <<: *chatwoot
+    entrypoint: docker/entrypoints/rails.sh
+    command: sh -c "bundle exec rails db:chatwoot_prepare && exec bundle exec rails s -p 3000 -b 0.0.0.0"
+    ports: ["127.0.0.1:3000:3000"]
+
+  chatwoot-jobs:
+    <<: *chatwoot
+    command: bundle exec sidekiq -C config/sidekiq.yml
+
+  postgres:
+    image: pgvector/pgvector:pg17
+    env_file: ../.env.chatwoot
+    environment: { POSTGRES_DB: chatwoot }
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U postgres -d chatwoot"], interval: 5s, retries: 20 }
+
+  redis:
+    image: redis:alpine
+    env_file: ../.env.chatwoot
+    command: sh -c 'redis-server --requirepass "$$REDIS_PASSWORD"'
+    volumes: ["redis:/data"]
+
+volumes: { shop: , shop-db: , files: , postgres: , redis: }

@@ -71,6 +71,7 @@ Items 1 to 4 were proposed by Claude on 2026-12-24. Rami raised no objection; co
 12. The large model is **Nemotron 3 Ultra** (561B parameters, open) on NVIDIA's free API, replacing gpt-oss-120b in item 6. It was changed before any large-model result existed. Approved by Rami on 2026-12-25.
 13. Nemotron 3 Ultra runs through Vercel's AI Gateway instead of NVIDIA's API, paid from Vercel's free monthly credit. Vercel asks for a payment card before it gives the free credit, the one exception to the "no card" rule. The money spent stays $0.
 13. 150 of the 200 tasks are hidden, each task is tried once, and 20% are in Arabic or Arabizi. There is no new ablation: milestone 4's numbers stay as the evidence for each layer. Approved by Rami on 2026-12-25.
+14. A **live version** is added in `live/`: the same agent with real services, made of existing products only. It changes nothing in the benchmark, and the benchmark's scores do not describe it. Asked for by Rami on 2026-12-27.
 
 Both models are fixed before any benchmark run and are not swapped after seeing results. Another model may be added as an extra comparison, and must be reported as one.
 
@@ -88,6 +89,7 @@ Both models are fixed before any benchmark run and are not swapped after seeing 
 | 5 | Full benchmark | 200 tasks, ablation, large-model comparison and one holdout run answer the main question | complete | [plan](../plans/small-model-big-reliability-m5.plan.md) |
 | 6 | Demo | Anyone can watch recorded runs of layer 0 beside the full system on a public page, at no cost | complete: https://ramij03.github.io/Small-Model-Big-Reliability/ | — |
 | 7 | Write-up | A stranger can read the question, results, failures and limits, and reproduce a small run | complete | — |
+| 8 | Live version | A person can chat with the agent on a WooCommerce shop's own page, orders and refunds live in that shop, a person approves each refund in the Chatwoot inbox, and every step can be read in Langfuse | complete | — |
 
 After milestone 3: above 90% success, make the tasks harder. Below 10%, look for bugs before adding layers.
 

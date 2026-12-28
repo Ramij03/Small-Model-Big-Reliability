@@ -271,6 +271,30 @@ For the large model it shows only passed or failed. All three scores share one s
 **Popularity numbers for models and datasets were read from their public pages on 2026-12-26 and are typed in by hand.**
 *Rejected:* loading them live, which would make the page depend on other sites.
 
+## Milestone 8: Live version
+
+**The live version uses existing products, and the benchmark stays as it was.** Asked for by Rami on 2026-12-27.
+Customers write in the chat box of Chatwoot, an open-source support inbox where a person can take over. Langfuse records every step. Orders and refunds live in a WooCommerce shop, which the agent reaches through WordPress's own MCP server. The shop and the inbox run on this laptop with Docker. The code is in `live/` and changes no file the scores depend on. The scores belong to the benchmark: the live version adds steps that it did not measure.
+*Rejected:* our own MCP server, because it would only stand in for a real one. Stripe and PayPal, because neither lists Lebanon as a country. Shopify, because it needs an account and its MCP server needs an invitation. Telegram, because shops answer customers on their own site.
+
+**The agent keeps the six tools that were measured, and the MCP server stays behind them.** An order is copied from the shop into a small database that lasts as long as the chat, so the measured layers check it as before. The shop is changed first, and the copy only after that, so the agent cannot claim a change that failed.
+*Rejected:* giving the model WordPress's own MCP tools. One of them runs any action by name, and nothing was measured with it.
+
+**The agent's shop user has only the rights it needs.** It may read orders and products, change orders and record refunds. WooCommerce has one right for recording refunds and creating orders, so it could also create an order, but the agent has no tool for that. We checked that WordPress refuses it to delete orders or products, change products and list customers.
+*Rejected:* the admin user that the MCP guide shows, because one mistake of the agent could then change the whole shop.
+
+**An order the agent has no rule for goes to a person.** WooCommerce has statuses that the store policy does not mention, such as "on hold", and refunds of a part of an order.
+*Rejected:* mapping them to the nearest status, which would let the agent decide on a guess.
+
+**Only a person's private note in Chatwoot may approve a refund.** The note must say exactly `approve #123`. Chatwoot signs what it sends, and a customer cannot write a private note. The amount comes from the saved request. The order is read again before the refund, so a second approval or a lost answer does not refund it twice. No payment company is connected, so a refund is recorded and no money moves.
+*Rejected:* a label or a custom field on the chat, because the chat box lets customers set both themselves.
+
+**Only the model writes to customers.** Asked for by Rami on 2026-12-28. The first version sent fixed text in five places: the greeting, a refund that was approved, one that was denied, a failure and a message without text. Now the model writes about a decision too. Code checks that the message has the right order number and amount and no other number. Then the model reads its own message again, without the customer's words, and it is sent only if it says the same as the decision. Both steps run without thinking: with it, one sentence once took over two minutes. After three wrong tries, or when the model is off, the customer gets nothing and a private note asks a person to write. Notes to people at the shop are still fixed text.
+*Rejected:* fixed text for refunds, which many shops use because it cannot be wrong and needs no model. Fixed text as a last resort, because the customer could not tell it from the agent.
+
+**Every number in a new address must be one that the customer wrote.** No person checks an address change, and a small model can make up a postcode. If a number is missing, the agent asks for the full address.
+*Rejected:* a person who approves every new address, because the policy allows the change without one.
+
 ## Models, fixed before any benchmark run
 
 **Small: Qwen3.5 9B. Large: gpt-oss-120b on Groq.** The large model was replaced in milestone 5, before it was ever run.
