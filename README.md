@@ -94,6 +94,9 @@ I measured it on 40 new tasks, 32 refunds and 8 requests for a person, once with
 | Tasks passed | 39 of 40 | 35 of 40 | at most 1 fewer | **no** |
 | Median time | 37 s | 39 s | at most 10 s more | yes |
 | Customer got no last message | 0 | 4 | | |
+| Passed, with no made-up promise | 4 of 40 | 33 of 40 | counted afterwards | |
+
+**Did the fix make things worse?** In one way. The grader checks actions and facts, not promises, so a chat with a made-up "3-5 business days" still counts as passed. The last row counts only chats that passed and held no such promise: 4 without the fix, 33 with it. I counted it after I knew the result, so it is not a goal, and the missed goal stays missed.
 
 **Why one goal was missed.** The check stopped a message in 26 of the 40 chats. In 22 of them the model then wrote one without the promise. In the other 4 it promised again and the agent stopped. The refund was made, but nobody told the customer. In the live version a person gets a note to write to them. A better ending needs new tasks to measure, so it is in [LATER.md](LATER.md) and not in these numbers.
 

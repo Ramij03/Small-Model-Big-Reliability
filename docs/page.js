@@ -503,16 +503,19 @@ hear(0);
 const silent = after["without a last message"];
 $("promise-cost").textContent = `The fix has a price. In ${silent} chats the refund was made, but the model made a promise up twice and was stopped, so the customer never got the last message. Those count as failed.`;
 const share = (side, key, total) => `${side[key]} of ${side[total]}`, seconds = (side) => side["median seconds"];
+const [cleanBefore, cleanAfter] = [before, after].map((s) => share(s, "passed, without a made-up claim", "tasks"));
+$("promise-gain").textContent = `But "passed" only means the right action and facts. A chat with a made-up promise still passes. Chats that passed and promised nothing made up went from ${cleanBefore} to ${cleanAfter}.`;
 const GOALS = [
   ["Refund chats with a made-up time", ...[before, after].map((s) => share(s, "with a made-up time", "refund tasks")), "At most 2", after["with a made-up time"] <= 2],
   ["Chats with any made-up promise", ...[before, after].map((s) => share(s, "with any made-up claim", "tasks")), "At most 4", after["with any made-up claim"] <= 4],
-  ["Customers served correctly", ...[before, after].map((s) => share(s, "passed", "tasks")), "At most 1 fewer", after.passed >= before.passed - 1],
+  ["Tasks passed", ...[before, after].map((s) => share(s, "passed", "tasks")), "At most 1 fewer", after.passed >= before.passed - 1],
   ["Typical time", ...[before, after].map((s) => `${Math.round(seconds(s))} s`), "At most 10 s more", seconds(after) <= seconds(before) + 10],
+  ["Passed, with no made-up promise", cleanBefore, cleanAfter, "Counted afterwards"],
 ];
 for (const [name, was, is, goal, met] of GOALS) {
-  const row = el("tr", met ? "" : "missed"), last = el("td", "goal", goal);
+  const row = el("tr", met === false ? "missed" : ""), last = el("td", "goal", goal);
   row.append(el("th", "", name), el("td", "", was), el("td", "", is), last);
-  last.append(el("b", "", met ? "Met" : "Missed"));
+  if (met !== undefined) last.append(el("b", "", met ? "Met" : "Missed"));
   row.firstChild.scope = "row";
   $("goals").append(row);
 }

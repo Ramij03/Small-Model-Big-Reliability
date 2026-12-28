@@ -64,7 +64,7 @@ def test_the_reader_does_not_see_the_version_and_the_marks_find_their_way_back(t
     table = measure.result(tmp_path, marks)
     assert table["without"] == {
         "refund tasks": 1, "with a made-up time": 1, "tasks": 2, "with any made-up claim": 2, "with another invention": 0,
-        "passed": 2, "median seconds": 15, "without a last message": 0, "messages stopped by the check": 0,
+        "passed": 2, "passed, without a made-up claim": 0, "median seconds": 15, "without a last message": 0, "messages stopped by the check": 0,
     }
     assert table["with"]["with any made-up claim"] == 0 and table["with"]["without a last message"] == 1
 

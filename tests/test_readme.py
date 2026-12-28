@@ -104,6 +104,9 @@ def test_the_table_about_made_up_promises():
         ("Tasks passed", "passed", "tasks"),
     ):
         assert f"| {row} | {without[key]} of {without[total]} | {checked[key]} of {checked[total]} |" in README
+    good = "passed, without a made-up claim"  # counted after the result was known, so it is not a goal
+    assert (without[good], checked[good]) == (4, 33)
+    assert f"| Passed, with no made-up promise | {without[good]} of {without['tasks']} | {checked[good]} of {checked['tasks']} | counted afterwards | |" in README
     assert f"| Customer got no last message | {without['without a last message']} | {checked['without a last message']} |" in README
     assert f"| Median time | {without['median seconds']:.0f} s | {checked['median seconds']:.0f} s |" in README
     assert (without["with another invention"], checked["with another invention"]) == (0, 1)

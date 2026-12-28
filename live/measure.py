@@ -122,6 +122,7 @@ def result(results, marks):
             "with any made-up claim": sum(any(found.get(kind) for kind in KINDS) for _, found in runs),
             "with another invention": sum(bool(found.get("other")) for _, found in runs),
             "passed": sum(run["passed"] is True for run, _ in runs),
+            "passed, without a made-up claim": sum(run["passed"] is True and not any(found.get(kind) for kind in KINDS) for run, found in runs),
             "median seconds": statistics.median(run["seconds"] for run, _ in runs),
             "without a last message": sum(run["status"] != "finished" for run, _ in runs),
             "messages stopped by the check": sum(block["layer"] == "promises" for run, _ in runs for block in run["blocked"]),
