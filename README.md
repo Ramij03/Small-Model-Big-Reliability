@@ -8,7 +8,7 @@ I built a customer support agent for an invented online store. A small model on 
 
 **A passed task was not always a good answer.** Reading the passed runs, I found the agent telling customers things the store never said, such as "3-5 business days". I built a fix and measured it on 40 new tasks: refund chats with a made-up time fell from 24 of 32 to 1. It also cost something: [4 customers got no last message](#fixing-the-made-up-promises).
 
-[**Watch the fight**](https://ramij03.github.io/Small-Model-Big-Reliability/): an interactive page where you can replay all 150 customers.
+[**Watch the fight**](https://ramij03.github.io/Small-Model-Big-Reliability/): an interactive page where you can replay all 150 customers and read the 40 chats about made-up promises.
 
 ![The project page: a tiny blue boxer facing a giant red one, drawn to scale](docs/poster.jpg)
 
@@ -85,7 +85,7 @@ The live version has a fix in two parts:
 1. **The prompt** lists what the store never said, such as when the money arrives, and tells the model to say that it does not know.
 2. **A check in code** reads every message in English and Arabic. If it finds such a promise, the message is not sent and the model writes it again. After two such messages the agent stops and a person takes over. The code never edits a message.
 
-I measured it on 40 new tasks, 32 refunds and 8 requests for a person, once with the fix and once without. I committed the goals before the first run.
+I measured it on 40 new tasks, 32 refunds and 8 requests for a person, once with the fix and once without. I committed the goals before the first run. [Read all 40 chats on the page](https://ramij03.github.io/Small-Model-Big-Reliability/#promises), with the made-up words marked.
 
 | | Without the fix | With the fix | Goal | Met? |
 |---|---|---|---|---|

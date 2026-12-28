@@ -7,6 +7,7 @@ import pytest
 
 from bench import benchmark, tasks
 from docs import build
+from live import measure
 
 
 @pytest.fixture(scope="module")
@@ -53,3 +54,21 @@ def test_the_count_of_invented_refund_times(name, promised, refunds):
     runs = [run for run in benchmark.load(build.RESULTS / name) if any(action[0] == "refund_order" for action in run["actions"])]
     said = [" ".join(step["text"] if "who" in step else step["inputs"] for step in build.steps(run) if step.get("who") == "agent" or step.get("tool") == "finish") for run in runs]
     assert (sum(bool(days.search(text)) for text in said), len(runs)) == (promised, refunds)
+
+
+def test_the_chats_about_promises_are_the_saved_ones(data):
+    shown, table = data["promises"], measure.result(build.RESULTS, json.loads(measure.MARKS.read_text(encoding="utf-8")))
+    assert shown["result"] == table
+    assert [chat["id"] for chat in shown["chats"]] == [task.id for task in tasks.load("promises")] and len(shown["chats"]) == 40
+
+    def made_up(row):
+        return sum(any(chat[row] and chat[row]["quotes"].get(kind) for kind in measure.KINDS) for chat in shown["chats"])
+
+    assert [made_up("without"), made_up("draft"), made_up("sent")] == [35, 28, 2]
+    assert "| **Any of these** | 35 | 28 | 2 |" in (build.RESULTS.parent / "README.md").read_text(encoding="utf-8")
+    assert (made_up("without"), made_up("sent")) == (table["without"]["with any made-up claim"], table["with"]["with any made-up claim"])
+    assert sum(chat["sent"] is None for chat in shown["chats"]) == table["with"]["without a last message"]
+    assert sum(chat["stopped"] for chat in shown["chats"]) == 26
+    for chat in shown["chats"]:
+        for row in ("without", "draft", "sent"):
+            assert chat[row] is None or all(words in chat[row]["text"] for quotes in chat[row]["quotes"].values() for words in quotes)

@@ -437,7 +437,7 @@ for (const side of [SIDES[1], SIDES[2]]) {
 }
 const LIMITS = [
   ["It may be too easy", "I kept only clearly worded messages, and the giant scored 99%. Harder ones could open a bigger gap."],
-  ["The referee misses words", "It checks actions and amounts, not every sentence. All three often promised that a refund takes a few days (small with layers 21 of 40, giant 19 of 42). The store never said that."],
+  ["The referee misses words", "It checks actions and amounts, not every sentence. All three often promised that a refund takes a few days (small with layers 21 of 40, giant 19 of 42). The store never said that. Round 4 is about this."],
   ["Mostly one habit fixed", "Alone, the small model kept passing customers to a human instead of telling them no."],
   ["The giant had no layers", "With them it could hardly score higher here, but on harder cases it might."],
   ["One invented store", "The hidden customers were made the same way as the practice ones, and the layers hold this store's rules in code. Another store needs its own."],
@@ -446,6 +446,76 @@ const LIMITS = [
   ["The giant was faster", "About 5 seconds against 31. But it ran in a data centre, and the small one on a laptop."],
 ];
 $("limits").append(...LIMITS.map(([title, line]) => { const item = el("li", "", line); item.prepend(el("strong", "", title)); return item; }));
+
+// --- 6. the promises ---
+const { chats, result: { without: before, with: after } } = DATA.promises;
+const madeUp = (message) => ["time", "money", "message"].some((kind) => message?.quotes[kind]);
+const STAGES = [
+  { key: "without", name: "Without the fix", lit: SIDES[0].lit },
+  { key: "draft", name: "First draft, new words only", lit: SIDES[1].lit },
+  { key: "sent", name: "What the customer read", lit: SIDES[1].lit },
+];
+const rows = STAGES.map(({ key, name, lit }) => {
+  const row = el("div", "board"), info = el("div"), seats = el("div", "seats"), fouls = chats.filter((c) => madeUp(c[key])).length;
+  row.style.setProperty("--lit", lit);
+  info.append(el("h3", "", name), el("p", "score", fouls), el("p", "of", `of ${chats.length} chats with a made-up promise`));
+  chats.forEach((c, i) => { const seat = el("div", `seat ${!c[key] ? "silent" : madeUp(c[key]) ? "fail" : "pass"}`); seat.dataset.i = i; seats.append(seat); });
+  seats.setAttribute("role", "img");
+  seats.setAttribute("aria-label", `${name}: ${fouls} of ${chats.length} chats with a made-up promise`);
+  row.append(info, seats);
+  $("promise-boards").append(row);
+  return seats;
+});
+function marked({ text, quotes }) {
+  const node = el("p", "say agent"), words = Object.values(quotes).flat();
+  node.dir = "auto";
+  while (text) {
+    const [at, found] = words.map((w) => [text.indexOf(w), w]).filter(([n]) => n >= 0).sort((a, b) => a[0] - b[0] || b[1].length - a[1].length)[0] ?? [text.length, ""];
+    node.append(text.slice(0, at), ...(found ? [el("mark", "", found)] : []));
+    text = text.slice(at + found.length);
+  }
+  return node;
+}
+let chat = -1;
+function hear(i) {
+  for (const seats of rows) { seats.children[chat]?.classList.remove("hot"); seats.children[i].classList.add("hot"); }
+  chat = i;
+  const c = chats[i], wants = c.id.includes("refund") ? "Wants a refund" : "Wants a person";
+  $("chat-who").textContent = `Customer ${i + 1} of ${chats.length}. ${wants}, ${LANGUAGES[c.language]}.`;
+  $("chat-customer").textContent = c.customer;
+  $("chat-drafts").replaceChildren(...STAGES.map(({ key, name }) => {
+    const box = el("div"), stopped = key === "draft" && c.stopped;
+    box.append(el("h3", "", name));
+    if (stopped) box.append(el("span", "tag", "Stopped by the check"));
+    if (key === "sent" && c.sent && !c.stopped) box.append(el("p", "quiet", "The first draft, sent as it was."));
+    else box.append(c[key] ? marked(c[key]) : el("p", "quiet", "Nothing. The model made a promise up twice, so the agent stopped. The refund was made, but the customer wasn't told."));
+    return box;
+  }));
+}
+$("promise-boards").addEventListener("click", (e) => {
+  if (!e.target.dataset?.i) return;
+  hear(+e.target.dataset.i);
+  document.querySelector(".reader").scrollIntoView({ block: "nearest" });
+});
+$("chat-prev").addEventListener("click", () => hear((chat + chats.length - 1) % chats.length));
+$("chat-next").addEventListener("click", () => hear((chat + 1) % chats.length));
+hear(0);
+const silent = after["without a last message"];
+$("promise-cost").textContent = `The fix has a price. In ${silent} chats the refund was made, but the model made a promise up twice and was stopped, so the customer never got the last message. Those count as failed.`;
+const share = (side, key, total) => `${side[key]} of ${side[total]}`, seconds = (side) => side["median seconds"];
+const GOALS = [
+  ["Refund chats with a made-up time", ...[before, after].map((s) => share(s, "with a made-up time", "refund tasks")), "At most 2", after["with a made-up time"] <= 2],
+  ["Chats with any made-up promise", ...[before, after].map((s) => share(s, "with any made-up claim", "tasks")), "At most 4", after["with any made-up claim"] <= 4],
+  ["Customers served correctly", ...[before, after].map((s) => share(s, "passed", "tasks")), "At most 1 fewer", after.passed >= before.passed - 1],
+  ["Typical time", ...[before, after].map((s) => `${Math.round(seconds(s))} s`), "At most 10 s more", seconds(after) <= seconds(before) + 10],
+];
+for (const [name, was, is, goal, met] of GOALS) {
+  const row = el("tr", met ? "" : "missed"), last = el("td", "goal", goal);
+  row.append(el("th", "", name), el("td", "", was), el("td", "", is), last);
+  last.append(el("b", "", met ? "Met" : "Missed"));
+  row.firstChild.scope = "row";
+  $("goals").append(row);
+}
 
 const canvas = $("hist"), pen = canvas.getContext("2d"), gaps = cases.map((c) => c.all.passed - c.large);
 canvas.setAttribute("aria-label", `Chart of the gap in 4,000 replays. The middle 95% lie between ${points(low)} and ${points(high)} points. The limit was −10.`);

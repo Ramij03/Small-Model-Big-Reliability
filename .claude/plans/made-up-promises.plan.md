@@ -43,7 +43,7 @@ Counted by word patterns in `results/layers-all` and `results/trial-all`, withou
 | `tests/test_promises.py`, `tests/test_live.py` | CREATE / UPDATE | |
 | `results/promises-*`, `README.md`, `DECISIONS.md`, `LATER.md`, the PRD | CREATE / UPDATE | The result, whatever it is |
 
-`bench/`, `store/`, `docs/`, the 200 tasks and the saved results do not change.
+`bench/`, `store/`, the 200 tasks and the saved results do not change. `docs/` did not change for the measurement. Afterwards, at Rami's request, the page got a section with the results.
 
 ## Tasks
 Tests come first and are seen failing.
@@ -83,4 +83,4 @@ A missed goal is published as missed.
 - [x] The 40 tasks were run once for each version, after the goal was written down
 - [x] The README shows the result, also if the goal was missed
 - [x] The published benchmark files are unchanged
-- [ ] All tests pass here and on GitHub
+- [x] All tests pass here and on GitHub

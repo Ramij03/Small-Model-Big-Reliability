@@ -1,8 +1,8 @@
-"""Builds docs/data.js, which the demo page shows, from the saved runs of the hidden test.
+"""Builds docs/data.js, which the demo page shows, from the saved runs of the hidden test and of the test on promises.
 
   uv run python -m docs.build
 
-Every hidden case is included, so nothing is picked by hand. The model's thinking and the facts that layer 4 repeats
+Every case of both tests is included, so nothing is picked by hand. The model's thinking and the facts that layer 4 repeats
 are left out to keep the page small. The full records are in results/.
 """
 
@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 
 from bench import benchmark, report, tasks
+from live import measure
 
 RESULTS = Path("results")
 LADDER = ("baseline", "layers-1", "layers-1-3", "layers-1-3-4", "layers-1-3-4-5", "layers-1-3-4-5-6", "layers-all")
@@ -46,6 +47,31 @@ def ladder():
     return rungs
 
 
+def promises():
+    """Milestone 9: the 40 chats without the fix and with it, and the words that were marked as made up."""
+    marks = json.loads(measure.MARKS.read_text(encoding="utf-8"))
+    drafts = json.loads((RESULTS / "promises-first-drafts.json").read_text(encoding="utf-8"))
+    runs = {(version, run["task"]): (run, marks.get(str(number), {})) for number, (version, run) in measure._mixed(RESULTS)}
+
+    def read(version, task):
+        run, quotes = runs[version, task]
+        texts = measure.read_by_customer(run)
+        return {"text": "\n".join(texts), "quotes": quotes} if texts else None
+
+    chats = []
+    for task in tasks.load("promises"):
+        run = runs["with", task.id][0]
+        sent = draft = read("with", task.id)
+        stopped = [step for step in steps(run) if step.get("layer") == "promises"]
+        if stopped:
+            draft = {"text": json.loads(stopped[0]["inputs"])["message"], "quotes": drafts[task.id]}
+        chats.append({
+            "id": task.id, "type": task.type, "language": task.language, "customer": run["messages"][1]["content"],
+            "without": read("without", task.id), "draft": draft, "sent": sent, "stopped": bool(stopped),
+        })  # fmt: skip
+    return {"result": measure.result(RESULTS, marks), "chats": chats}
+
+
 def build(none="holdout-none", all_="holdout-all", large="holdout-large", split="holdout"):
     runs = {name: benchmark.load(RESULTS / name) for name in (none, all_, large)}
     by_task = {name: {run["task"]: run for run in found} for name, found in runs.items()}
@@ -70,7 +96,7 @@ def build(none="holdout-none", all_="holdout-all", large="holdout-large", split=
     gaps = [case["all"]["passed"] - case["large"] for case in cases]
     low, high = report._interval(gaps)
     gap = {"points": sum(gaps) / len(gaps), "interval": [low, high], "answer": report._answer(low, high)}
-    return {"scores": scores, "gap": gap, "ladder": ladder(), "cases": cases}
+    return {"scores": scores, "gap": gap, "ladder": ladder(), "cases": cases, "promises": promises()}
 
 
 def text(data):
